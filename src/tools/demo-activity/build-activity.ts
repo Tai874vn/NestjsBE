@@ -7,7 +7,7 @@
  * whole site tells one story:
  *   - people connect with others in the same or a related occupation (ESCO "related" list, overlap >= 0.25);
  *   - candidates apply to posts for their occupation (or a related one) at a level close to theirs;
- *     the recruiter shortlists some, interviews a part of them, sends a few offers, hires the best fits and
+ *     the recruiter interviews a part of them, sends a few offers, hires the best fits and
  *     rejects the weakest; every step leaves an event, an interview row or an offer note, like the real app;
  *   - recruiters chat with the people they hired or are reviewing;
  *   - recruiters (and a few candidates) send proposals for portfolio services in the occupations they hire
@@ -69,13 +69,13 @@ export function buildActivity(input: ActivityInput): Activity {
   const { joinedAt, serviceCreatedAt, hiringPostCreatedAt } =
     buildTimeline(ctx);
 
-  // 2. Match candidates to hiring posts, advance shortlisted ones, set openings, and fill history.
+  // 2. Match candidates to hiring posts, advance the picked ones, set openings, and fill history.
   const { applications, openings } = buildHiringActivity(
     ctx,
     hiringPostCreatedAt,
   );
 
-  // 3. Connect peers by occupation and connect recruiters with the applicants they shortlisted.
+  // 3. Connect peers by occupation and connect recruiters with the applicants they are hiring.
   const { connections, friends } = buildConnections(
     ctx,
     joinedAt,

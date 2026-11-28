@@ -1,6 +1,6 @@
 /**
  * Connection builder for the demo-activity seed tool.
- * Generates peer connections by occupation overlap and recruiter-applicant connections for shortlisted candidates, plus an accepted-friends lookup map.
+ * Generates peer connections by occupation overlap and recruiter-applicant connections for in-pipeline candidates, plus an accepted-friends lookup map.
  *
  * Calls: activity-shared (occupationFit, between, after, RELATED_FROM, types)
  * Used by:
@@ -16,12 +16,7 @@ import {
   type ActivityContext,
 } from './activity-shared';
 
-const CONNECTED_PIPELINE_STATUSES = [
-  'HIRED',
-  'OFFERED',
-  'INTERVIEWING',
-  'REVIEWING',
-];
+const CONNECTED_PIPELINE_STATUSES = ['HIRED', 'OFFERED', 'INTERVIEWING'];
 
 export type ConnectionsActivity = {
   connections: Activity['connections'];
@@ -30,7 +25,7 @@ export type ConnectionsActivity = {
 
 /**
  * Build connections between peers in the same or related occupations, plus recruiters with the
- * candidates they shortlisted. Also returns the accepted friends map for feed posts and chats.
+ * candidates in their pipeline. Also returns the accepted friends map for feed posts and chats.
  */
 export function buildConnections(
   ctx: ActivityContext,

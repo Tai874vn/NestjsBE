@@ -82,8 +82,8 @@ export class InterviewsService {
   ) {}
 
   /**
-   * Recruiter: a new interview (PROPOSED) with 1-3 times; the application becomes INTERVIEWING.
-   * The round is the highest round so far + 1. The rules allow it from APPLIED, REVIEWING or
+   * Recruiter: a new interview (PROPOSED) with one or more times; the application becomes INTERVIEWING.
+   * The round is the highest round so far + 1. The rules allow it from APPLIED or
    * INTERVIEWING when no interview is in progress. Two requests at the very same moment are stopped by
    * the partial unique index (Prisma error P2002), which gives the same 409.
    */

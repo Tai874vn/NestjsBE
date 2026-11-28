@@ -22,14 +22,13 @@ const ALL = Object.values(S) as S[];
 
 // Every row of the "Who may do what" table: action, actor, allowed statuses, result.
 const TABLE: [PipelineAction, Actor, S[], S][] = [
-  ['shortlist', 'recruiter', [S.APPLIED], S.REVIEWING],
   [
     'requestInterview',
     'recruiter',
-    [S.APPLIED, S.REVIEWING, S.INTERVIEWING],
+    [S.APPLIED, S.INTERVIEWING],
     S.INTERVIEWING,
   ],
-  ['reject', 'recruiter', [S.APPLIED, S.REVIEWING, S.INTERVIEWING], S.REJECTED],
+  ['reject', 'recruiter', [S.APPLIED, S.INTERVIEWING], S.REJECTED],
   ['sendOffer', 'recruiter', [S.INTERVIEWING], S.OFFERED],
   ['withdrawOffer', 'recruiter', [S.OFFERED], S.INTERVIEWING],
   ['acceptOffer', 'candidate', [S.OFFERED], S.HIRED],
@@ -37,7 +36,7 @@ const TABLE: [PipelineAction, Actor, S[], S][] = [
   [
     'withdraw',
     'candidate',
-    [S.APPLIED, S.REVIEWING, S.INTERVIEWING, S.OFFERED],
+    [S.APPLIED, S.INTERVIEWING, S.OFFERED],
     S.WITHDRAWN,
   ],
 ];
@@ -152,7 +151,7 @@ describe('nextStatus', () => {
   });
 
   it('says what the status is for a non-final status', () => {
-    const err = thrown(() => nextStatus('shortlist', 'recruiter', S.INTERVIEWING, ctx()));
+    const err = thrown(() => nextStatus('acceptOffer', 'candidate', S.INTERVIEWING, ctx()));
     expect(err.message).toBe('This application is in the interview stage right now.');
   });
 
@@ -170,7 +169,7 @@ describe('nextStatus', () => {
 });
 
 describe('isActive', () => {
-  it.each([S.APPLIED, S.REVIEWING, S.INTERVIEWING, S.OFFERED])('%s is active', (s) => {
+  it.each([S.APPLIED, S.INTERVIEWING, S.OFFERED])('%s is active', (s) => {
     expect(isActive(s)).toBe(true);
   });
   it.each([S.HIRED, S.REJECTED, S.DECLINED, S.WITHDRAWN])('%s is not active', (s) => {

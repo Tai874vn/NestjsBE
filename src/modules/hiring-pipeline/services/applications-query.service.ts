@@ -126,6 +126,23 @@ export function toCvFile(resume: StoredResume) {
   };
 }
 
+/** The file sent with the offer (for example the contract), as an authenticated download path; null without one. */
+export function toOfferFile(application: {
+  offerFileUrl: string | null;
+  offerFileName: string | null;
+  offerFileMimeType: string | null;
+  offerFileSize: number | null;
+}) {
+  const url = toPublicDocumentUrl(application.offerFileUrl);
+  if (!url) return null;
+  return {
+    url,
+    name: application.offerFileName?.trim() || 'Offer',
+    mimeType: application.offerFileMimeType ?? null,
+    size: application.offerFileSize ?? null,
+  };
+}
+
 /**
  * Reading one application for its detail page (the recruiter's applicant panel or the candidate's
  * "my application" page). Split from ApplicationsService, which changes applications.
@@ -164,8 +181,21 @@ export class ApplicationsQueryService {
     const applied = isApplicant
       ? toViewerApplications([application])
       : undefined;
+    const {
+      offerFileUrl,
+      offerFileName,
+      offerFileMimeType,
+      offerFileSize,
+      ...rest
+    } = application;
     return {
-      ...application,
+      ...rest,
+      offerFile: toOfferFile({
+        offerFileUrl,
+        offerFileName,
+        offerFileMimeType,
+        offerFileSize,
+      }),
       hiringPost: toHiringPostCard(application.hiringPost, applied, counts),
       applicant,
       resume: toResumeSummary(resume, applicant.profileSkills),

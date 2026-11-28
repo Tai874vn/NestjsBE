@@ -1,6 +1,6 @@
 /**
  * Hiring pipeline builder for the demo-activity seed tool.
- * Matches candidates to hiring posts, advances applicants through shortlist, interview, offer, and hire stages (including a complete showcase flow for demo accounts), computes post openings, and generates interviews, events, and notifications.
+ * Matches candidates to hiring posts, advances applicants through interview, offer, and hire stages (including a complete showcase flow for demo accounts), computes post openings, and generates interviews, events, and notifications.
  *
  * Calls: formatVietnamTime (hiring-pipeline/utils/interview-times); HiringEventType (hiring-events.service); activity-shared (applicationFit, between, after, firstName, list, years)
  * Used by:
@@ -30,7 +30,8 @@ import {
 } from './activity-shared';
 
 type ApplicationFact = Activity['applications'][number];
-type ApplicationMeta = { posted: Date; ageDays: number };
+/** `picked`: chosen at the start to move on to an interview or an offer (the seed's own flag, not a status). */
+type ApplicationMeta = { posted: Date; ageDays: number; picked: boolean };
 
 type ApplicationStoryContext = {
   ctx: ActivityContext;
@@ -40,7 +41,7 @@ type ApplicationStoryContext = {
   recruiter: Person;
   meta: ApplicationMeta;
   events: EventFact[];
-  shortlistedAt: Date;
+  pickedAt: Date;
 };
 
 export type HiringActivity = {
@@ -50,7 +51,7 @@ export type HiringActivity = {
 
 /**
  * Build applications, hiring pipeline stages, post openings, interviews, events and notices.
- * Order matters for the seeded RNG: create initial applications first, promote shortlisted ones next,
+ * Order matters for the seeded RNG: create initial applications first, promote the picked ones next,
  * then generate interview/offer/event history for each application.
  */
 export function buildHiringActivity(
@@ -61,7 +62,7 @@ export function buildHiringActivity(
     ctx,
     hiringPostCreatedAt,
   );
-  advanceShortlistedApplications(ctx.random, applications, meta);
+  advancePickedApplications(ctx.random, applications, meta);
   showcaseDemoStory(ctx, applications, meta, hiringPostCreatedAt);
   const openings = computePostOpenings(ctx.input.hiringPosts, applications);
   populateApplicationsHistory(ctx, applications, meta);
@@ -96,10 +97,12 @@ function createInitialApplications(
         posted,
         new Date(Math.min(now.getTime(), posted.getTime() + 10 * DAY)),
       );
-      const status = pickInitialStatus(random, ageDays, rank, fit, accepted);
+      const start = pickInitialStatus(random, ageDays, rank, fit, accepted);
+      const picked = start === 'PICKED';
+      const status: ApplicationStatus = picked ? 'APPLIED' : start;
       if (status === 'HIRED') accepted = true;
       const updatedAt =
-        status === 'APPLIED'
+        status === 'APPLIED' && !picked
           ? createdAt
           : after(random, createdAt, 12, 96, now);
 
@@ -117,7 +120,7 @@ function createInitialApplications(
         events: [],
         notices: [],
       });
-      meta.push({ posted, ageDays });
+      meta.push({ posted, ageDays, picked });
     }
   }
 
@@ -130,25 +133,25 @@ function pickInitialStatus(
   rank: number,
   fit: number,
   accepted: boolean,
-): ApplicationStatus {
+): ApplicationStatus | 'PICKED' {
   if (ageDays > 7) {
     if (!accepted && rank === 0 && fit >= 0.9 && random.chance(0.6)) {
       return 'HIRED';
     }
     if (fit < 0.5 && random.chance(0.7)) return 'REJECTED';
-    if (rank <= 2 && random.chance(0.6)) return 'REVIEWING';
+    if (rank <= 2 && random.chance(0.6)) return 'PICKED';
     if (random.chance(0.07)) return 'WITHDRAWN';
     return 'APPLIED';
   }
-  if (ageDays > 2 && rank <= 1 && random.chance(0.5)) return 'REVIEWING';
+  if (ageDays > 2 && rank <= 1 && random.chance(0.5)) return 'PICKED';
   return 'APPLIED';
 }
 
 /**
- * Move shortlisted applicants along the pipeline: up to 5 (on distinct posts older than a week)
- * receive an offer, and about 40% of the remaining shortlisted ones enter interviews.
+ * Move the picked applicants along the pipeline: up to 5 (on distinct posts older than a week)
+ * receive an offer, and about 40% of the remaining picked ones enter interviews.
  */
-function advanceShortlistedApplications(
+function advancePickedApplications(
   random: Random,
   applications: ApplicationFact[],
   meta: ApplicationMeta[],
@@ -157,7 +160,7 @@ function advanceShortlistedApplications(
   let offers = 0;
   for (const index of random.shuffle(applications.map((_, i) => i))) {
     const application = applications[index];
-    if (application.status !== 'REVIEWING') continue;
+    if (!meta[index].picked) continue;
     if (
       offers < 5 &&
       meta[index].ageDays > 7 &&
@@ -174,10 +177,10 @@ function advanceShortlistedApplications(
 
 /**
  * Give the demo candidate one application in every main step, so the demo can show the whole pipeline:
- * an online interview that is booked, an offer to answer, a shortlist, a past hire, a new application and a
+ * an online interview that is booked, an offer to answer, a past hire, a new application and a
  * rejection. Posts of the demo recruiter come first, so the recruiter's applicant board shows the same story
  * from the other side. Posts must fit the candidate (same rule as everyone: applicationFit >= 0.25); an offer or
- * a hire needs a post older than a week, and any other offer or hire on that post goes back to the shortlist.
+ * a hire needs a post older than a week, and any other offer or hire on that post goes back to New.
  */
 function showcaseDemoStory(
   ctx: ActivityContext,
@@ -202,7 +205,13 @@ function showcaseDemoStory(
         a.post.id - b.post.id,
     );
   const used = new Set<number>();
-  const steps: ApplicationStatus[] = ['INTERVIEWING', 'OFFERED', 'REVIEWING', 'HIRED', 'APPLIED', 'REJECTED'];
+  const steps: ApplicationStatus[] = [
+    'INTERVIEWING',
+    'OFFERED',
+    'HIRED',
+    'APPLIED',
+    'REJECTED',
+  ];
   for (const status of steps) {
     const needsOld = status === 'OFFERED' || status === 'HIRED';
     const choice = fits.find(
@@ -212,18 +221,27 @@ function showcaseDemoStory(
     const { post } = choice;
     used.add(post.id);
     if (needsOld) {
-      // One offer or hire per post: others on the post go back to the shortlist.
+      // One offer or hire per post: others on the post go back to New.
       for (const other of applications) {
-        if (other.hiringPostId === post.id && other.applicantId !== candidate.id &&
-            (other.status === 'OFFERED' || other.status === 'HIRED')) other.status = 'REVIEWING';
+        if (
+          other.hiringPostId === post.id &&
+          other.applicantId !== candidate.id &&
+          (other.status === 'OFFERED' || other.status === 'HIRED')
+        )
+          other.status = 'APPLIED';
       }
     }
     let index = applications.findIndex(
-      (item) => item.hiringPostId === post.id && item.applicantId === candidate.id,
+      (item) =>
+        item.hiringPostId === post.id && item.applicantId === candidate.id,
     );
     if (index < 0) {
       const posted = hiringPostCreatedAt.get(post.id)!;
-      const createdAt = between(random, posted, new Date(Math.min(now.getTime(), posted.getTime() + 3 * DAY)));
+      const createdAt = between(
+        random,
+        posted,
+        new Date(Math.min(now.getTime(), posted.getTime() + 3 * DAY)),
+      );
       applications.push({
         hiringPostId: post.id,
         applicantId: candidate.id,
@@ -238,13 +256,15 @@ function showcaseDemoStory(
         events: [],
         notices: [],
       });
-      meta.push({ posted, ageDays: ageOf(post.id) });
+      meta.push({ posted, ageDays: ageOf(post.id), picked: false });
       index = applications.length - 1;
     }
     const application = applications[index];
     application.status = status;
     application.updatedAt =
-      status === 'APPLIED' ? application.createdAt : after(random, application.createdAt, 12, 96, now);
+      status === 'APPLIED'
+        ? application.createdAt
+        : after(random, application.createdAt, 12, 96, now);
   }
 }
 
@@ -288,15 +308,13 @@ function populateApplicationsHistory(
       recruiter,
       meta: meta[index],
       events,
-      shortlistedAt: application.updatedAt,
+      pickedAt: application.updatedAt,
     };
 
     if (application.status === 'OFFERED' || application.status === 'HIRED') {
       fillOfferedOrHired(story);
     } else if (application.status === 'INTERVIEWING') {
       fillInterviewing(story);
-    } else if (application.status === 'REVIEWING') {
-      fillReviewing(story);
     } else if (application.status === 'REJECTED') {
       fillRejected(story);
     } else if (application.status === 'WITHDRAWN') {
@@ -343,7 +361,6 @@ function fillOfferedOrHired(story: ApplicationStoryContext): void {
   ]);
   application.offeredAt = after(random, completedAt, 2, 24, now);
   events.push(
-    makeEvent('shortlisted', post.recruiterId, at(0.2)),
     interviewRequestedEvent(post.recruiterId, done),
     makeEvent('interview_booked', candidate.id, at(0.6), {
       interview: 0,
@@ -389,17 +406,10 @@ function fillOfferedOrHired(story: ApplicationStoryContext): void {
 }
 
 function fillInterviewing(story: ApplicationStoryContext): void {
-  const {
-    ctx,
-    application,
-    post,
-    candidate,
-    recruiter,
-    events,
-    shortlistedAt,
-  } = story;
+  const { ctx, application, post, candidate, recruiter, events, pickedAt } =
+    story;
   const { random, now } = ctx;
-  const requestedAt = after(random, shortlistedAt, 1, 24, now);
+  const requestedAt = after(random, pickedAt, 1, 24, now);
   const days = random
     .shuffle([1, 2, 3, 4, 5])
     .slice(0, 3)
@@ -419,10 +429,7 @@ function fillInterviewing(story: ApplicationStoryContext): void {
     updatedAt: requestedAt,
   });
   application.interviews.push(open);
-  events.push(
-    makeEvent('shortlisted', post.recruiterId, shortlistedAt),
-    interviewRequestedEvent(post.recruiterId, open),
-  );
+  events.push(interviewRequestedEvent(post.recruiterId, open));
   application.updatedAt = requestedAt;
 
   if (scheduled) {
@@ -461,34 +468,8 @@ function fillInterviewing(story: ApplicationStoryContext): void {
   }
 }
 
-function fillReviewing(story: ApplicationStoryContext): void {
-  const { application, post, candidate, recruiter, events, shortlistedAt } =
-    story;
-  events.push(makeEvent('shortlisted', post.recruiterId, shortlistedAt));
-  application.notices.push(
-    makeNotice(
-      post,
-      candidate,
-      'application',
-      false,
-      'You are on the shortlist',
-      `${recruiter.name} shortlisted you for ${post.title}.`,
-      shortlistedAt,
-    ),
-  );
-}
-
 function fillRejected(story: ApplicationStoryContext): void {
-  const { ctx, application, post, candidate, events } = story;
-  if (ctx.random.chance(0.3)) {
-    events.push(
-      makeEvent(
-        'shortlisted',
-        post.recruiterId,
-        between(ctx.random, application.createdAt, application.updatedAt),
-      ),
-    );
-  }
+  const { application, post, candidate, events } = story;
   events.push(
     makeEvent('rejected', post.recruiterId, application.updatedAt, {
       data: { reason: null },

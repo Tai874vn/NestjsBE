@@ -413,7 +413,6 @@ enum HiringPostStatus {
 
 enum HiringApplicationStatus {
   APPLIED
-  REVIEWING
   INTERVIEWING
   OFFERED
   HIRED
@@ -583,22 +582,27 @@ model HiringPost {
 }
 
 model HiringApplication {
-  id           Int                     @id @default(autoincrement())
-  hiringPostId Int
-  applicantId  Int
-  coverLetter  String?
-  status       HiringApplicationStatus @default(APPLIED)
+  id                Int                     @id @default(autoincrement())
+  hiringPostId      Int
+  applicantId       Int
+  coverLetter       String?
+  status            HiringApplicationStatus @default(APPLIED)
   /// Short reason code for the latest status change (for example why it was rejected).
-  statusReason String?
+  statusReason      String?
   /// Free text that goes with the latest status change.
-  statusNote   String?
+  statusNote        String?
   /// Message the recruiter sends with an offer.
-  offerNote    String?
-  offeredAt    DateTime?
+  offerNote         String?
+  /// Optional file sent with the offer (for example the contract): a private document key, its name, type and size.
+  offerFileUrl      String?
+  offerFileName     String?
+  offerFileMimeType String?
+  offerFileSize     Int?
+  offeredAt         DateTime?
   /// When the applicant accepted or declined the offer.
-  decidedAt    DateTime?
-  createdAt    DateTime                @default(now())
-  updatedAt    DateTime                @updatedAt
+  decidedAt         DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
   hiringPost HiringPost               @relation(fields: [hiringPostId], references: [id], onDelete: Cascade)
   applicant  User                     @relation("HiringApplicationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)

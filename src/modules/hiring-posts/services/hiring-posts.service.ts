@@ -637,7 +637,6 @@ export class HiringPostsService {
         id,
         {
           APPLIED: counts.APPLIED,
-          REVIEWING: counts.REVIEWING,
           INTERVIEWING: counts.INTERVIEWING,
           OFFERED: counts.OFFERED,
           HIRED: counts.HIRED,

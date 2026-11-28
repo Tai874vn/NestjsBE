@@ -87,7 +87,7 @@ describe('InterviewsService', () => {
       id: 99,
       hiringPostId: 10,
       applicantId: 7,
-      status: options.status ?? S.REVIEWING,
+      status: options.status ?? S.APPLIED,
       statusReason: null,
       hiringPost: {
         id: 10,

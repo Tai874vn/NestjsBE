@@ -37,7 +37,6 @@ export type HiringPostWithMeta = Prisma.HiringPostGetPayload<{
 /** The application statuses counted on the owner's post card (the "pipeline"). */
 export const PIPELINE_STATUSES = [
   HiringApplicationStatus.APPLIED,
-  HiringApplicationStatus.REVIEWING,
   HiringApplicationStatus.INTERVIEWING,
   HiringApplicationStatus.OFFERED,
   HiringApplicationStatus.HIRED,
@@ -46,7 +45,7 @@ export type PipelineStatus = (typeof PIPELINE_STATUSES)[number];
 export type PipelineCounts = Record<PipelineStatus, number>;
 
 export function emptyPipeline(): PipelineCounts {
-  return { APPLIED: 0, REVIEWING: 0, INTERVIEWING: 0, OFFERED: 0, HIRED: 0 };
+  return { APPLIED: 0, INTERVIEWING: 0, OFFERED: 0, HIRED: 0 };
 }
 
 /**

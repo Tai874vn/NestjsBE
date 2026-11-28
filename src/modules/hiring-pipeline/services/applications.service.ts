@@ -1,6 +1,6 @@
 /**
  * Service for recruiter and candidate actions on hiring applications in the hiring-pipeline module.
- * Handles shortlisting, rejecting, sending or withdrawing offers, accepting or declining offers, withdrawing applications, and sweeping filled posts.
+ * Handles rejecting, sending or withdrawing offers, accepting or declining offers, withdrawing applications, and sweeping filled posts.
  *
  * Calls: ApplicationPipelineService; ApplicationsQueryService; HiringEventsService; PostSweepService; prisma.hiringApplication; prisma.hiringPost; prisma.interview
  * Used by:
@@ -8,6 +8,8 @@
  *   - src/modules/hiring-pipeline/hiring-pipeline.module.ts
  */
 
+import { StorageService } from '../../storage/services/storage.service';
+import type { StoredFileResult } from '../../storage/services/storage.service';
 import { ConflictException, Injectable } from '@nestjs/common';
 import {
   HiringApplicationStatus,
@@ -30,7 +32,7 @@ import {
 const S = HiringApplicationStatus;
 
 /**
- * The recruiter's and the candidate's actions on one application: shortlist, reject, offer, withdraw
+ * The recruiter's and the candidate's actions on one application: reject, offer (with an optional file), withdraw
  * the offer, accept, decline, withdraw. Reading the detail is in ApplicationsQueryService; the
  * interview actions are in InterviewsService.
  *
@@ -44,6 +46,7 @@ export class ApplicationsService {
     private readonly events: HiringEventsService,
     private readonly sweeper: PostSweepService,
     private readonly query: ApplicationsQueryService,
+    private readonly storage: StorageService,
   ) {}
 
   // GET /api/applications/:id — One application with its interviews and offer (applicant, post owner or admin).
@@ -55,30 +58,7 @@ export class ApplicationsService {
     };
   }
 
-  /** Recruiter: APPLIED → REVIEWING (on the shortlist). */
-  shortlist(id: number, viewer: Viewer) {
-    return this.pipeline.run(id, viewer, {
-      action: 'shortlist',
-      message: 'Applicant shortlisted',
-      write: async ({ tx, application }) => {
-        await this.setStatus(tx, application.id, { status: S.REVIEWING });
-        await this.events.record(tx, {
-          applicationId: application.id,
-          actorId: viewer.id,
-          type: 'shortlisted',
-        });
-      },
-      notice: (application) => ({
-        recipientId: application.applicantId,
-        kind: 'application',
-        title: 'You are on the shortlist',
-        body: `${application.hiringPost.recruiter.name} shortlisted you for ${application.hiringPost.title}.`,
-        forRecruiter: false,
-      }),
-    });
-  }
-
-  /** Recruiter: APPLIED, REVIEWING or INTERVIEWING → REJECTED; an interview in progress is cancelled. */
+  /** Recruiter: APPLIED or INTERVIEWING → REJECTED; an interview in progress is cancelled. */
   reject(id: number, viewer: Viewer, note?: string) {
     return this.pipeline.run(id, viewer, {
       action: 'reject',
@@ -119,7 +99,34 @@ export class ApplicationsService {
    * The post row is locked first (as in acceptOffer), and the openings are counted after the locks, so two
    * offers sent at the same moment are done one after the other and never go past the openings.
    */
-  sendOffer(id: number, viewer: Viewer, note?: string) {
+  /**
+   * Recruiter: INTERVIEWING → OFFERED. An optional file (PDF or Word, for example the contract) goes with the
+   * offer: it is checked and stored privately first, and removed again if the offer is refused.
+   */
+  async sendOffer(
+    id: number,
+    viewer: Viewer,
+    note?: string,
+    file?: Express.Multer.File,
+  ) {
+    const stored = file
+      ? await this.storage.uploadDocument(file, 'offers')
+      : null;
+    try {
+      return await this.offer(id, viewer, note, stored, file?.originalname);
+    } catch (error) {
+      if (stored) await this.storage.deleteDocument(stored.key);
+      throw error;
+    }
+  }
+
+  private offer(
+    id: number,
+    viewer: Viewer,
+    note: string | undefined,
+    stored: StoredFileResult | null,
+    originalName: string | undefined,
+  ) {
     return this.pipeline.run(id, viewer, {
       action: 'sendOffer',
       message: 'Offer sent',
@@ -128,6 +135,10 @@ export class ApplicationsService {
         await this.setStatus(tx, application.id, {
           status: S.OFFERED,
           offerNote: note ?? null,
+          offerFileUrl: stored?.key ?? null,
+          offerFileName: stored ? originalName?.trim() || 'Offer' : null,
+          offerFileMimeType: stored?.mimeType ?? null,
+          offerFileSize: stored?.size ?? null,
           offeredAt: now,
           decidedAt: null,
         });
@@ -162,6 +173,10 @@ export class ApplicationsService {
         await this.setStatus(tx, application.id, {
           status: S.INTERVIEWING,
           offerNote: null,
+          offerFileUrl: null,
+          offerFileName: null,
+          offerFileMimeType: null,
+          offerFileSize: null,
           offeredAt: null,
         });
         await this.events.record(tx, {

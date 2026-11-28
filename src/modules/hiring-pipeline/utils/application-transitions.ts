@@ -17,7 +17,6 @@ import { HiringApplicationStatus } from '@prisma/client';
 // returns the new status or throws a TransitionError.
 
 export type PipelineAction =
-  | 'shortlist'
   | 'requestInterview'
   | 'reject'
   | 'sendOffer'
@@ -53,7 +52,6 @@ const S = HiringApplicationStatus;
 // the others read "is <label> right now".
 export const STATUS_LABEL: Record<HiringApplicationStatus, string> = {
   APPLIED: 'new',
-  REVIEWING: 'on the shortlist',
   INTERVIEWING: 'in the interview stage',
   OFFERED: 'waiting for an answer to an offer',
   HIRED: 'hired',
@@ -64,7 +62,6 @@ export const STATUS_LABEL: Record<HiringApplicationStatus, string> = {
 
 const ACTIVE: HiringApplicationStatus[] = [
   S.APPLIED,
-  S.REVIEWING,
   S.INTERVIEWING,
   S.OFFERED,
 ];
@@ -79,15 +76,14 @@ const RULES: Record<
   PipelineAction,
   { actor: Actor; from: HiringApplicationStatus[]; to: HiringApplicationStatus }
 > = {
-  shortlist: { actor: 'recruiter', from: [S.APPLIED], to: S.REVIEWING },
   requestInterview: {
     actor: 'recruiter',
-    from: [S.APPLIED, S.REVIEWING, S.INTERVIEWING],
+    from: [S.APPLIED, S.INTERVIEWING],
     to: S.INTERVIEWING,
   },
   reject: {
     actor: 'recruiter',
-    from: [S.APPLIED, S.REVIEWING, S.INTERVIEWING],
+    from: [S.APPLIED, S.INTERVIEWING],
     to: S.REJECTED,
   },
   sendOffer: { actor: 'recruiter', from: [S.INTERVIEWING], to: S.OFFERED },

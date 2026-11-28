@@ -112,7 +112,7 @@ describe('FilesController private document downloads', () => {
 
     expect(response.headers['content-type']).toContain('application/pdf');
     expect(response.headers['content-disposition']).toBe(
-      'attachment; filename="resume.pdf"',
+      'attachment; filename="document.pdf"',
     );
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['cache-control']).toBe('private, no-store');
@@ -164,6 +164,28 @@ describe('FilesController private document downloads', () => {
       .set('x-test-user', authHeader(11, Role.USER))
       .expect(404);
     expect(prisma.hiringApplication.findFirst).not.toHaveBeenCalled();
+  });
+
+  describe('offer file (sent with an offer, for example the contract) (2026-11-29)', () => {
+    const offerRow = { applicantId: 10, hiringPost: { recruiterId: 20 } };
+    beforeEach(() => {
+      prisma.userResume.findFirst.mockResolvedValue(null);
+      prisma.hiringApplication.findFirst.mockResolvedValue(offerRow);
+    });
+
+    it('lets the candidate and the recruiter of the post open it', async () => {
+      await request(server).get(`/api/files/${storedKey}`).set('x-test-user', authHeader(10, Role.USER)).expect(200);
+      await request(server).get(`/api/files/${storedKey}`).set('x-test-user', authHeader(20, Role.EMPLOYER)).expect(200);
+      expect(prisma.hiringApplication.findFirst).toHaveBeenCalledWith({
+        where: { offerFileUrl: storedKey },
+        select: { applicantId: true, hiringPost: { select: { recruiterId: true } } },
+      });
+    });
+
+    it('returns 404 to another user or another recruiter', async () => {
+      await request(server).get(`/api/files/${storedKey}`).set('x-test-user', authHeader(11, Role.USER)).expect(404);
+      await request(server).get(`/api/files/${storedKey}`).set('x-test-user', authHeader(21, Role.EMPLOYER)).expect(404);
+    });
   });
 
   it('returns 404 when the key is not stored in the database', async () => {

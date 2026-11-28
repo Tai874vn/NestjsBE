@@ -1,6 +1,6 @@
 /**
  * HTTP controller for viewing and acting on hiring applications in the hiring-pipeline module.
- * Routes: GET /api/applications/:id -> findOne(), POST /api/applications/:id/shortlist -> shortlist(), POST /api/applications/:id/reject -> reject(), POST /api/applications/:id/offer -> sendOffer(), POST /api/applications/:id/offer/withdraw -> withdrawOffer(), POST /api/applications/:id/offer/accept -> acceptOffer(), POST /api/applications/:id/offer/decline -> declineOffer(), POST /api/applications/:id/withdraw -> withdraw().
+ * Routes: GET /api/applications/:id -> findOne(), POST /api/applications/:id/reject -> reject(), POST /api/applications/:id/offer -> sendOffer(), POST /api/applications/:id/offer/withdraw -> withdrawOffer(), POST /api/applications/:id/offer/accept -> acceptOffer(), POST /api/applications/:id/offer/decline -> declineOffer(), POST /api/applications/:id/withdraw -> withdraw().
  *
  * Calls: ApplicationsService; JwtAuthGuard; RolesGuard
  * Used by:
@@ -15,6 +15,8 @@ import {
   ParseIntPipe,
   Post,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
@@ -24,6 +26,8 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 import { ValidatedUser } from '../../../types';
 import { ApplicationsService } from '../services/applications.service';
 import { ApplicationActionDto } from '../dto/application-action.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { documentUploadOptions } from '../../storage/utils/upload-options';
 
 /**
  * One hiring application: its detail page and the pipeline actions on it.
@@ -45,15 +49,6 @@ export class ApplicationsController {
     return this.applications.findOne(id, user);
   }
 
-  @Post(':id/shortlist')
-  @Roles(Role.EMPLOYER, Role.ADMIN)
-  shortlist(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: ValidatedUser,
-  ) {
-    return this.applications.shortlist(id, user);
-  }
-
   @Post(':id/reject')
   @Roles(Role.EMPLOYER, Role.ADMIN)
   reject(
@@ -64,14 +59,17 @@ export class ApplicationsController {
     return this.applications.reject(id, user, dto.note);
   }
 
+  // JSON ({ note }) or multipart (note + an optional `file`, PDF or Word up to 10 MB, for example the contract).
   @Post(':id/offer')
   @Roles(Role.EMPLOYER, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('file', documentUploadOptions))
   sendOffer(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ApplicationActionDto,
     @CurrentUser() user: ValidatedUser,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.applications.sendOffer(id, user, dto.note);
+    return this.applications.sendOffer(id, user, dto.note, file);
   }
 
   @Post(':id/offer/withdraw')
