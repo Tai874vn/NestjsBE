@@ -75,6 +75,7 @@ import { HiringEventsService } from '../../hiring-pipeline/services/hiring-event
 import {
   interviewsInclude,
   resumeSelect,
+  toCvFile,
   toResumeSummary,
 } from '../../hiring-pipeline/services/applications-query.service';
 import {
@@ -657,6 +658,7 @@ export class HiringPostsService {
                 cardCounts,
               ),
               resume: toResumeSummary(resume, applicant.profileSkills),
+              cvFile: toCvFile(resume),
             };
           }),
           total,
