@@ -43,6 +43,7 @@ type SavedPostSource = {
   _count: { likes: number; comments: number };
 };
 
+/** Saves, removes, and cursor-paginates rows in the savedPost and savedJob tables for the signed-in user. */
 @Injectable()
 export class SavedItemsService {
   constructor(private readonly prisma: PrismaService) {}

@@ -13,6 +13,7 @@ import { randomUUID } from 'crypto';
 
 const REALTIME_TICKET_TTL_SECONDS = 60;
 
+/** Signs 60-second socket JWT tickets bound to the user ID, session ID, and role for realtime connections. */
 @Injectable()
 export class RealtimeTicketService {
   constructor(private readonly jwtService: JwtService) {}

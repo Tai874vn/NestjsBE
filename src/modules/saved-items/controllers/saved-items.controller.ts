@@ -22,6 +22,7 @@ import { ValidatedUser } from '../../../types';
 import { SavedItemsQueryDto } from '../dto/saved-items-query.dto';
 import { SavedItemsService } from '../services/saved-items.service';
 
+/** Authenticated routes under /api/saved for listing, saving, and unsaving feed posts and service jobs. */
 @Controller('saved')
 @UseGuards(JwtAuthGuard)
 export class SavedItemsController {

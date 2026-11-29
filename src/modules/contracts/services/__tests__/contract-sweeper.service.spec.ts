@@ -229,9 +229,9 @@ function setup(
     (callback: (tx: typeof prisma) => unknown) => callback(prisma),
   );
   const wallet = {
-    hold: jest.fn().mockResolvedValue(undefined),
-    release: jest.fn().mockResolvedValue(undefined),
-    refund: jest.fn().mockResolvedValue(undefined),
+    holdForMilestone: jest.fn().mockResolvedValue(undefined),
+    releaseToFreelancer: jest.fn().mockResolvedValue(undefined),
+    refundToClient: jest.fn().mockResolvedValue(undefined),
   };
   const events = {
     record: jest.fn().mockResolvedValue(undefined),
@@ -361,15 +361,15 @@ describe('ContractSweeperService', () => {
 
       expect(first).toEqual({ expired: 0, warned: 0, ended: 0, completed: 1 });
       expect(redis.invalidateUserProfile).toHaveBeenCalledWith(9);
-      expect(wallet.release).toHaveBeenCalledTimes(1);
-      expect(wallet.release).toHaveBeenCalledWith(prisma, {
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledWith(prisma, {
         clientId: 3,
         freelancerId: 9,
         amount: 600,
         contractId: 20,
         milestoneId: 32,
       });
-      expect(wallet.refund).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
       expect(contracts[0].milestones[1]).toMatchObject({
         status: M.APPROVED,
         approvedAt: NOW,
@@ -398,7 +398,7 @@ describe('ContractSweeperService', () => {
       // Same input again: nothing more happens.
       const second = await sweeper.sweepOnce(NOW);
       expect(second).toEqual({ expired: 0, warned: 0, ended: 0, completed: 0 });
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
     });
 
     it('approves automatically, then ENDS the contract when milestones are left (CLIENT_SILENT)', async () => {
@@ -414,8 +414,8 @@ describe('ContractSweeperService', () => {
       const result = await sweeper.sweepOnce(NOW);
 
       expect(result).toEqual({ expired: 0, warned: 0, ended: 1, completed: 0 });
-      expect(wallet.release).toHaveBeenCalledTimes(1);
-      expect(wallet.refund).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
       expect(contracts[0].milestones[0]).toMatchObject({
         status: M.APPROVED,
         autoApproved: true,
@@ -444,7 +444,7 @@ describe('ContractSweeperService', () => {
       const result = await sweeper.sweepOnce(NOW);
 
       expect(result.completed).toBe(1);
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
       expect(contracts[0].milestones[0]).toMatchObject({
         status: M.APPROVED,
         autoApproved: true,
@@ -468,7 +468,7 @@ describe('ContractSweeperService', () => {
       const result = await sweeper.sweepOnce(NOW);
 
       expect(result).toEqual({ expired: 0, warned: 0, ended: 0, completed: 0 });
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
       expect(contracts[0].milestones[0]).toMatchObject({
         status: M.APPROVED,
         autoApproved: false,
@@ -555,8 +555,8 @@ describe('ContractSweeperService', () => {
       const result = await sweeper.sweepOnce(NOW);
 
       expect(result.ended).toBe(1);
-      expect(wallet.refund).toHaveBeenCalledTimes(1);
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
       expect(contracts[0]).toMatchObject({
         status: C.ENDED,
         endReason: 'FREELANCER_LATE',
@@ -579,7 +579,7 @@ describe('ContractSweeperService', () => {
       const result = await sweeper.sweepOnce(NOW);
 
       expect(result.ended).toBe(1);
-      expect(wallet.refund).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
       expect(contracts[0]).toMatchObject({
         status: C.ENDED,
         endReason: 'NOT_FUNDED',
@@ -615,7 +615,7 @@ describe('ContractSweeperService', () => {
     ]);
     good.updatedAt = ago(DAY - MINUTE); // after the broken one
     const { sweeper, wallet, contracts } = setup([broken, good]);
-    wallet.release.mockRejectedValueOnce(new Error('wallet is broken'));
+    wallet.releaseToFreelancer.mockRejectedValueOnce(new Error('wallet is broken'));
 
     const result = await sweeper.sweepOnce(NOW);
 

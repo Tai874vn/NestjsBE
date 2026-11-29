@@ -19,6 +19,7 @@ import {
 import { Transform } from 'class-transformer';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
+/** Body of PUT /api/comments/:id: optional updated review content and 1–5 rating. */
 export class UpdateCommentDto {
   @Transform(optionalTrimString)
   @IsOptional()

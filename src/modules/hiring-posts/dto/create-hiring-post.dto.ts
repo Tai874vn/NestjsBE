@@ -32,6 +32,7 @@ import {
 export const SALARY_PERIODS = ['month', 'year', 'hour'] as const;
 export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
 
+/** Body of POST /api/hiring-posts: post details, salary range, ESCO occupation, skills, openings and closing date. */
 export class CreateHiringPostDto {
   @Transform(trimString)
   @IsString()

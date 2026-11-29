@@ -73,7 +73,6 @@ describe('PostSweepService', () => {
         status: {
           in: [
             HiringApplicationStatus.APPLIED,
-            HiringApplicationStatus.REVIEWING,
             HiringApplicationStatus.INTERVIEWING,
             HiringApplicationStatus.OFFERED,
           ],

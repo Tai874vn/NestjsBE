@@ -68,6 +68,7 @@ export type ContractTemplateInput = {
   recipientSide: 'client' | 'freelancer';
 };
 
+/** Builds notification payloads (titles, links, metadata, dedupe keys) for social, chat, hiring, and contract events. */
 @Injectable()
 export class NotificationTemplateService {
   connectionRequest(input: {
@@ -195,7 +196,7 @@ export class NotificationTemplateService {
     return this.hiringPipeline(NotificationType.APPLICATION_RECEIVED, input);
   }
 
-  /** An application changed (shortlisted, offer sent, offer accepted, withdrawn, ...). */
+  /** An application changed (offer sent, offer accepted, withdrawn, ...). */
   applicationUpdate(input: HiringPipelineTemplateInput) {
     return this.hiringPipeline(NotificationType.APPLICATION_UPDATE, input);
   }

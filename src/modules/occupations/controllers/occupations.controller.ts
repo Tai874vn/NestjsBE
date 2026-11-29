@@ -21,6 +21,7 @@ import { PUBLIC_TAXONOMY_CACHE_CONTROL } from '../../../common/middleware/cache-
 import { OccupationsService } from '../services/occupations.service';
 import { SearchOccupationsDto } from '../dto/search-occupations.dto';
 
+/** Public cached ESCO occupation search and code lookup routes under /api/occupations. */
 @Controller('occupations')
 @UseGuards(JwtAuthGuard)
 export class OccupationsController {

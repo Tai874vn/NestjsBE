@@ -34,13 +34,24 @@ export function formatVietnamTime(date: Date): string {
 }
 
 /**
- * Check the proposed times: 1 to 3, each a real date, each in the future, all different (compared
+ * How many times a recruiter may propose for one interview. The recruiter decides how many; this is only a
+ * ceiling against oversized requests.
+ */
+export const MAX_PROPOSED_TIMES = 20;
+
+/**
+ * Check the proposed times: at least 1 (at most MAX_PROPOSED_TIMES), each a real date, each in the future, all different (compared
  * as milliseconds, so "10:00+07:00" and "03:00Z" are the same time). The DTO checks the shape; this
  * checks what needs the clock. Every message names the field `proposedTimes` (400).
  */
 export function parseProposedTimes(values: string[]): Date[] {
-  if (!Array.isArray(values) || values.length < 1 || values.length > 3) {
-    throw new BadRequestException('proposedTimes must have 1 to 3 times.');
+  if (!Array.isArray(values) || values.length < 1) {
+    throw new BadRequestException('proposedTimes must have at least 1 time.');
+  }
+  if (values.length > MAX_PROPOSED_TIMES) {
+    throw new BadRequestException(
+      `proposedTimes can have at most ${MAX_PROPOSED_TIMES} times.`,
+    );
   }
   const times = values.map((value) => new Date(value));
   if (times.some((time) => Number.isNaN(time.getTime()))) {

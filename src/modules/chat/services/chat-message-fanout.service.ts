@@ -16,6 +16,7 @@ import { NotificationsService } from '../../notifications/services/notifications
 import { SendMessageDto } from '../dto/chat.dto';
 import { ChatService } from './chat.service';
 
+/** Saves a chat message, computes unread counts for other room members, and triggers chat notifications. */
 @Injectable()
 export class ChatMessageFanoutService {
   constructor(

@@ -12,6 +12,7 @@ import { CommentsService } from './services/comments.service';
 import { ContractsModule } from '../contracts/contracts.module';
 import { CommentsController } from './controllers/comments.controller';
 
+/** Groups service review routes and service, importing ContractsModule for contract state checks. */
 @Module({
   imports: [ContractsModule],
   controllers: [CommentsController],

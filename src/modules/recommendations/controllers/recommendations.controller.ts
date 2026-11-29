@@ -26,6 +26,7 @@ import { ValidatedUser } from '../../../types';
 import { RecommendationQueryDto } from '../dto/recommendation-query.dto';
 import { RecommendationsService } from '../services/recommendations.service';
 
+/** AI matching routes under /api/recommendations: daily quota plus cached or fresh job and candidate recommendations. */
 @ApiTags('Recommendations')
 @ApiBearerAuth()
 @Controller('recommendations')

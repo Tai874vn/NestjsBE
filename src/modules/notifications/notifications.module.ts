@@ -16,6 +16,7 @@ import { NotificationPresenterService } from './services/notification-presenter.
 import { NotificationTemplateService } from './services/notification-template.service';
 import { NotificationsService } from './services/notifications.service';
 
+/** Groups user notifications: HTTP inbox routes, /notifications WebSocket gateway, templates, presenter, and service. */
 @Module({
   imports: [ObservabilityModule, AuthModule],
   controllers: [NotificationsController],

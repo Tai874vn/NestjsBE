@@ -26,6 +26,7 @@ import { Public } from '../../../common/decorators/public.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { ValidatedUser } from '../../../types';
 
+/** Public read and authenticated write routes for service reviews under /api/comments. */
 @Controller('comments')
 @UseGuards(JwtAuthGuard)
 export class CommentsController {

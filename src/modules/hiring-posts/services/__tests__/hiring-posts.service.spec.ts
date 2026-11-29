@@ -71,7 +71,7 @@ describe('HiringPostsService', () => {
       (callback: (tx: typeof prisma) => unknown) => callback(prisma),
     );
     const aiQueue = {
-      kick: jest.fn(),
+      wakeWorker: jest.fn(),
       enqueue: jest.fn().mockResolvedValue(undefined),
     };
     const events = {
@@ -212,7 +212,7 @@ describe('HiringPostsService', () => {
       {
         id: 55,
         hiringPostId: openPost.id,
-        status: HiringApplicationStatus.REVIEWING,
+        status: HiringApplicationStatus.INTERVIEWING,
         statusReason: 'something else',
       },
     ]);
@@ -220,7 +220,7 @@ describe('HiringPostsService', () => {
     const detail = await service.findOne(openPost.id, 7, Role.USER);
     expect(detail.content.viewerApplication).toEqual({
       id: 55,
-      status: HiringApplicationStatus.REVIEWING,
+      status: HiringApplicationStatus.INTERVIEWING,
       statusReason: null,
     });
 
@@ -344,7 +344,7 @@ describe('HiringPostsService', () => {
         predictedSeniority: null,
         aiStatus: 'QUEUED',
       });
-      expect(aiQueue.kick).toHaveBeenCalled();
+      expect(aiQueue.wakeWorker).toHaveBeenCalled();
     });
 
     it('an old post without an occupation saves other edits and keeps its legacy field', async () => {
@@ -740,7 +740,7 @@ describe('HiringPostsService', () => {
       aiStatus: 'QUEUED',
       aiQueuedAt: expect.any(Date),
     });
-    expect(aiQueue.kick).toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).toHaveBeenCalled();
   });
 
   it('queues again when the description changes, but keeps the current level', async () => {
@@ -753,7 +753,7 @@ describe('HiringPostsService', () => {
     const data = prisma.hiringPost.update.mock.calls[0][0].data;
     expect(data).toMatchObject({ aiStatus: 'QUEUED' });
     expect(data).not.toHaveProperty('predictedSeniority');
-    expect(aiQueue.kick).toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).toHaveBeenCalled();
   });
 
   it('does not queue when only the location changes', async () => {
@@ -764,7 +764,7 @@ describe('HiringPostsService', () => {
     await service.update(openPost.id, { location: 'Hanoi' }, 2, Role.EMPLOYER);
 
     expect(prisma.hiringPost.update.mock.calls[0][0].data).not.toHaveProperty('aiStatus');
-    expect(aiQueue.kick).not.toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).not.toHaveBeenCalled();
   });
 
   describe('openings, sweep on close and the new-applicant notification', () => {
@@ -1123,12 +1123,12 @@ describe('HiringPostsService', () => {
         openings: 3,
         hiredCount: 2,
         offersWaiting: 1,
-        pipeline: { APPLIED: 4, REVIEWING: 0, INTERVIEWING: 0, OFFERED: 1, HIRED: 2 },
+        pipeline: { APPLIED: 4, INTERVIEWING: 0, OFFERED: 1, HIRED: 2 },
       });
       expect(result.content.data[1]).toMatchObject({
         hiredCount: 0,
         offersWaiting: 0,
-        pipeline: { APPLIED: 0, REVIEWING: 0, INTERVIEWING: 0, OFFERED: 0, HIRED: 0 },
+        pipeline: { APPLIED: 0, INTERVIEWING: 0, OFFERED: 0, HIRED: 0 },
       });
     });
 
@@ -1152,12 +1152,12 @@ describe('HiringPostsService', () => {
       const { prisma, service } = createService();
       prisma.hiringPost.findUnique.mockResolvedValue(openPost);
       prisma.hiringApplication.findMany.mockResolvedValue([
-        applicationCard({ status: HiringApplicationStatus.REVIEWING }),
+        applicationCard({ status: HiringApplicationStatus.INTERVIEWING }),
       ]);
       prisma.hiringApplication.count.mockResolvedValue(1);
       prisma.hiringApplication.groupBy.mockResolvedValue([
         { status: 'APPLIED', _count: { _all: 3 } },
-        { status: 'REVIEWING', _count: { _all: 1 } },
+        { status: 'INTERVIEWING', _count: { _all: 1 } },
         { status: 'HIRED', _count: { _all: 2 } },
         { status: 'WITHDRAWN', _count: { _all: 1 } },
       ]);
@@ -1166,15 +1166,15 @@ describe('HiringPostsService', () => {
         openPost.id,
         2,
         Role.EMPLOYER,
-        { page: 1, pageSize: 10, status: HiringApplicationStatus.REVIEWING },
+        { page: 1, pageSize: 10, status: HiringApplicationStatus.INTERVIEWING },
       );
 
       expect(prisma.hiringApplication.findMany.mock.calls[0][0].where).toEqual({
         hiringPostId: openPost.id,
-        status: HiringApplicationStatus.REVIEWING,
+        status: HiringApplicationStatus.INTERVIEWING,
       });
       expect(prisma.hiringApplication.count).toHaveBeenCalledWith({
-        where: { hiringPostId: openPost.id, status: HiringApplicationStatus.REVIEWING },
+        where: { hiringPostId: openPost.id, status: HiringApplicationStatus.INTERVIEWING },
       });
       expect(prisma.hiringApplication.groupBy).toHaveBeenCalledTimes(1);
       expect(prisma.hiringApplication.groupBy).toHaveBeenCalledWith({
@@ -1184,8 +1184,7 @@ describe('HiringPostsService', () => {
       });
       expect(result.content.counts).toEqual({
         APPLIED: 3,
-        REVIEWING: 1,
-        INTERVIEWING: 0,
+        INTERVIEWING: 1,
         OFFERED: 0,
         HIRED: 2,
         REJECTED: 0,

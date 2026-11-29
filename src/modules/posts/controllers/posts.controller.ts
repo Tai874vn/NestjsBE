@@ -37,6 +37,7 @@ import {
 } from '../dto/posts.dto';
 import { PostsService } from '../services/posts.service';
 
+/** Authenticated social feed routes under /api/posts for posts, image uploads, likes, comments, and replies. */
 @Controller('posts')
 @UseGuards(JwtAuthGuard)
 export class PostsController {

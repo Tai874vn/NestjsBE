@@ -9,6 +9,7 @@
 import { IsBoolean, IsByteLength, IsString, MinLength } from 'class-validator';
 import { PASSWORD_MIN_LENGTH } from '../../../common/constants/password';
 
+/** Body of PATCH /api/auth/password: current password and new password (up to 72 bytes for bcrypt). */
 export class ChangePasswordDto {
   @IsString()
   @IsByteLength(1, 72)
@@ -21,6 +22,7 @@ export class ChangePasswordDto {
   newPassword: string;
 }
 
+/** Body of PATCH /api/auth/users/:id/ban: boolean flag to ban or unban a user. */
 export class BanUserDto {
   @IsBoolean()
   banned: boolean;

@@ -49,6 +49,7 @@ function resolveArea(
   return workMode === 'REMOTE' ? null : (area ?? null);
 }
 
+/** Creates, updates, deletes, and uploads images for jobs, checking ownership, milestone shares, and contract locks. */
 @Injectable()
 export class JobMutationService {
   private readonly logger = new Logger(JobMutationService.name);

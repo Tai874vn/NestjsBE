@@ -15,7 +15,7 @@ describe('UserResumeService', () => {
     const redisService = { invalidateUserCaches: jest.fn() };
     // Saving and "Try again" only talk to the queue; there is no AI client here at all.
     const aiQueue = {
-      kick: jest.fn(),
+      wakeWorker: jest.fn(),
       enqueue: jest.fn((userId: number) =>
         Promise.resolve({ userId, aiStatus: 'QUEUED', data: {} }),
       ),
@@ -63,7 +63,7 @@ describe('UserResumeService', () => {
       predictedSeniority: null,
       aiInsights: Prisma.DbNull,
     });
-    expect(aiQueue.kick).toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).toHaveBeenCalled();
     expect(redisService.invalidateUserCaches).toHaveBeenCalledWith(1);
     expect(result.message).toBe('Resume imported successfully');
   });

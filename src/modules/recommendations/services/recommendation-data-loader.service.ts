@@ -16,6 +16,7 @@ import {
   UserForRecommendation,
 } from './recommendation-payload-mapper.service';
 
+/** Loads users, open hiring posts, single hiring posts, and discoverable candidates from Prisma for AI matching. */
 @Injectable()
 export class RecommendationDataLoaderService {
   constructor(private readonly prisma: PrismaService) {}

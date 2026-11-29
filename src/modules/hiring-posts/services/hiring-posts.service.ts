@@ -75,6 +75,7 @@ import { HiringEventsService } from '../../hiring-pipeline/services/hiring-event
 import {
   interviewsInclude,
   resumeSelect,
+  toCvFile,
   toResumeSummary,
 } from '../../hiring-pipeline/services/applications-query.service';
 import {
@@ -82,6 +83,7 @@ import {
   SweepReason,
 } from '../../hiring-pipeline/services/post-sweep.service';
 
+/** Manages hiring posts, search/facets, applications and closing sweeps on hiring_posts and hiring_applications. */
 @Injectable()
 export class HiringPostsService {
   constructor(
@@ -213,7 +215,7 @@ export class HiringPostsService {
    *     occupation (with a specialty that belongs to it).
    *     `dto` = Data Transfer Object: the request body, already checked by its class rules (class-validator).
    *  2. Save the post with aiStatus = QUEUED.
-   *  3. kick() wakes the AI queue (hiring-post-ai-queue.service.ts), which later saves the AI level.
+   *  3. wakeWorker() wakes the AI queue (hiring-post-ai-queue.service.ts), which later saves the AI level.
    * The recruiter gets an answer at once; the AI level appears on the post when the queue has finished.
    */
   async create(dto: CreateHiringPostDto, recruiterId: number) {
@@ -247,7 +249,7 @@ export class HiringPostsService {
       },
       include: hiringPostInclude,
     });
-    this.aiQueue.kick();
+    this.aiQueue.wakeWorker();
 
     return {
       message: 'Create hiring post successfully',
@@ -370,7 +372,7 @@ export class HiringPostsService {
     swept: number[],
     sweepReason: SweepReason,
   ): Promise<void> {
-    if (requeue) this.aiQueue.kick();
+    if (requeue) this.aiQueue.wakeWorker();
     if (!swept.length) return;
     await this.sweeper.announceSwept(this.prisma, {
       postId,
@@ -636,7 +638,6 @@ export class HiringPostsService {
         id,
         {
           APPLIED: counts.APPLIED,
-          REVIEWING: counts.REVIEWING,
           INTERVIEWING: counts.INTERVIEWING,
           OFFERED: counts.OFFERED,
           HIRED: counts.HIRED,
@@ -657,6 +658,7 @@ export class HiringPostsService {
                 cardCounts,
               ),
               resume: toResumeSummary(resume, applicant.profileSkills),
+              cvFile: toCvFile(resume),
             };
           }),
           total,

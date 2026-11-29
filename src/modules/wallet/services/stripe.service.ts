@@ -36,6 +36,7 @@ export type StripeEvent = {
   data: { object: CheckoutSession };
 };
 
+/** Error thrown when a Stripe-Signature header is missing, malformed, too old, or does not match the raw body. */
 export class WebhookSignatureError extends Error {}
 
 /**

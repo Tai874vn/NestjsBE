@@ -69,7 +69,7 @@ const FINISHED: InterviewStatus[] = [I.COMPLETED, I.CANCELLED];
  * The interview actions: request (on an application), new times, accept a time, ask for other times,
  * cancel, complete, and the list of upcoming interviews.
  *
- * Every change runs through ApplicationPipelineService.run() on the interview's APPLICATION: the
+ * Every change runs through ApplicationPipelineService.runApplicationStep() on the interview's APPLICATION: the
  * application row is locked (SELECT ... FOR UPDATE), so two clicks on one application's interviews are
  * done one after the other; then the interview is read again inside the transaction and checked.
  */
@@ -82,8 +82,8 @@ export class InterviewsService {
   ) {}
 
   /**
-   * Recruiter: a new interview (PROPOSED) with 1-3 times; the application becomes INTERVIEWING.
-   * The round is the highest round so far + 1. The rules allow it from APPLIED, REVIEWING or
+   * Recruiter: a new interview (PROPOSED) with one or more times; the application becomes INTERVIEWING.
+   * The round is the highest round so far + 1. The rules allow it from APPLIED or
    * INTERVIEWING when no interview is in progress. Two requests at the very same moment are stopped by
    * the partial unique index (Prisma error P2002), which gives the same 409.
    */
@@ -103,7 +103,7 @@ export class InterviewsService {
     const details = { mode: input.mode, durationMinutes, location };
 
     try {
-      return await this.pipeline.run(applicationId, viewer, {
+      return await this.pipeline.runApplicationStep(applicationId, viewer, {
         action: 'requestInterview',
         message: 'Interview requested',
         write: async ({ tx, application }) => {
@@ -434,7 +434,7 @@ export class InterviewsService {
       throw new NotFoundException(`Interview with ID ${id} not found`);
 
     let interview: Interview | null = null;
-    return this.pipeline.run(found.applicationId, viewer, {
+    return this.pipeline.runApplicationStep(found.applicationId, viewer, {
       message: action.message,
       before: async (input) => {
         interview = await input.tx.interview.findUnique({ where: { id } });

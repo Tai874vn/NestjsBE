@@ -15,6 +15,7 @@ import { JobSearchService } from './services/job-search.service';
 import { JobsController } from './controllers/jobs.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 
+/** Groups freelance job listings: search, category catalog, mutations, image uploads, and cache invalidation. */
 @Module({
   // Notifications: tell the other person of an open proposal when its service is deleted.
   imports: [NotificationsModule],

@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
+/** Query parameters for GET /api/occupations: optional search string q and limit (1–50). */
 export class SearchOccupationsDto {
   @Transform(optionalTrimString)
   @IsOptional()

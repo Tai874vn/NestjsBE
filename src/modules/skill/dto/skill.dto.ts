@@ -21,6 +21,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Query parameters for GET /api/skill/search: query text q, optional occupation code field, and limit (1–50). */
 export class SearchSkillsDto {
   @Transform(trimString)
   @IsString()
@@ -43,6 +44,7 @@ export class SearchSkillsDto {
   limit?: number;
 }
 
+/** Body of POST /api/skill/extract: plain CV or resume text (up to 20,000 chars) to extract skill suggestions from. */
 export class ExtractSkillsDto {
   @IsString()
   @MinLength(1)

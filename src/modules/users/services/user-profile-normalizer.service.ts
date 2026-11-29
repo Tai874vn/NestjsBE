@@ -14,6 +14,7 @@
 
 import { Injectable } from '@nestjs/common';
 
+/** Normalizes profile text, parses legacy JSON skill/certification columns, and deduplicates profile list rows. */
 @Injectable()
 export class UserProfileNormalizerService {
   withLegacyProfileSkills<T extends { name: string }>(

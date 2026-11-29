@@ -10,4 +10,5 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateSubcategoryDto } from './create-subcategory.dto';
 
+/** Body of PUT /api/subcategories/:id: partial fields from CreateSubcategoryDto. */
 export class UpdateSubcategoryDto extends PartialType(CreateSubcategoryDto) {}

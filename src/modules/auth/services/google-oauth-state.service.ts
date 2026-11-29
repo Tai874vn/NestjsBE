@@ -28,6 +28,7 @@ export type GoogleOAuthRequest = Request & {
   googleSignupRole?: Role.USER | Role.EMPLOYER;
 };
 
+/** Issues and verifies HMAC-signed Google OAuth state cookies (10-minute TTL) to prevent CSRF and pass the signup role. */
 @Injectable()
 export class GoogleOAuthStateService {
   private readonly secret: string;

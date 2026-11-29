@@ -20,6 +20,7 @@ import { StorageService } from '../../storage/services/storage.service';
 import { UpsertPortfolioItemDto } from '../dto/profile.dto';
 import { ProfileCompletionService } from './profile-completion.service';
 
+/** Creates, updates, and deletes a user's portfolio items in Prisma, cleaning up replaced images and invalidating caches. */
 @Injectable()
 export class UserPortfolioService {
   constructor(

@@ -19,6 +19,7 @@ import {
 } from 'class-validator';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
+/** Query parameters for GET /api/connections and /suggestions: page, pageSize (1–50, default 12), and optional keyword. */
 export class ConnectionsQueryDto {
   @IsOptional()
   @Type(() => Number)

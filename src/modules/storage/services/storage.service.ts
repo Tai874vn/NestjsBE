@@ -87,6 +87,7 @@ function isSameOrInside(basePath: string, candidatePath: string): boolean {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
+/** Validates, converts images to WebP, writes atomically under UPLOADS_DIR, deletes files, and streams private documents without following symlinks. */
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);

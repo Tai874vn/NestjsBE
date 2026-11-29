@@ -87,7 +87,7 @@ describe('InterviewsService', () => {
       id: 99,
       hiringPostId: 10,
       applicantId: 7,
-      status: options.status ?? S.REVIEWING,
+      status: options.status ?? S.APPLIED,
       statusReason: null,
       hiringPost: {
         id: 10,
@@ -151,7 +151,7 @@ describe('InterviewsService', () => {
       announce: jest.fn().mockResolvedValue(undefined),
     };
     const sweeper = { announceSwept: jest.fn() };
-    const query = { detail: jest.fn().mockResolvedValue({ id: 99 }) };
+    const query = { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) };
     const pipeline = new ApplicationPipelineService(
       prisma as never,
       events as never,
@@ -270,7 +270,7 @@ describe('InterviewsService', () => {
 
     it.each([
       ['no times', []],
-      ['4 times', [WED_25_10, THU_26_14, '2026-11-27T03:00:00Z', '2026-11-28T03:00:00Z']],
+      ['21 times (over the ceiling)', Array.from({ length: 21 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}T03:00:00Z`)],
       ['a time in the past', ['2026-11-22T03:00:00Z']],
       ['a time right now', [NOW.toISOString()]],
       ['the same time twice', [WED_25_10, '2026-11-25T10:00:00+07:00']],

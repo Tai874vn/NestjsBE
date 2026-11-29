@@ -58,11 +58,10 @@ function addApplicationChats(
   applications: Activity['applications'],
   chatWith: ChatLookup,
 ): void {
-  const { random, people, postById } = ctx;
+  const { people, postById } = ctx;
   for (const application of applications) {
-    const reviewing = application.status === 'REVIEWING' && random.chance(0.5);
     const inPipeline = PIPELINE_CHAT_STATUSES.includes(application.status);
-    if (!inPipeline && !reviewing) continue;
+    if (!inPipeline) continue;
 
     const post = postById.get(application.hiringPostId)!;
     const candidate = people.get(application.applicantId)!;

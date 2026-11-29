@@ -22,6 +22,7 @@ type Bucket = {
   resetAt: number;
 };
 
+/** Enforces per-user, per-event WebSocket rate limits using Redis counters (chat:socket-rate:*) with in-memory fallback. */
 @Injectable()
 export class ChatSocketRateLimitService {
   private readonly logger = new Logger(ChatSocketRateLimitService.name);

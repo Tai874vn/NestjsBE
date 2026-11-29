@@ -102,7 +102,7 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
         10000,
     );
     if (intervalMs > 0) {
-      this.timer = setInterval(() => this.kick(), intervalMs);
+      this.timer = setInterval(() => this.wakeWorker(), intervalMs);
       this.timer.unref?.();
     }
   }
@@ -117,11 +117,11 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
       where: { id: postId },
       data: queuedHiringPostFields(),
     });
-    this.kick();
+    this.wakeWorker();
   }
 
   /** Process the queue now instead of waiting for the next tick; overlapping calls collapse into one rerun. */
-  kick() {
+  wakeWorker() {
     if (this.running) {
       this.rerun = true;
       return;
@@ -166,7 +166,7 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
         });
         return;
       }
-      const claimed = await this.claim();
+      const claimed = await this.claimNextBatch();
       if (claimed.length === 0) return;
       for (const post of claimed) {
         await this.processOne(post);
@@ -186,7 +186,7 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
     return stale > 0;
   }
 
-  private claim(): Promise<ClaimedPost[]> {
+  private claimNextBatch(): Promise<ClaimedPost[]> {
     return this.prisma.$queryRaw<ClaimedPost[]>`
       UPDATE "hiring_posts"
       SET "aiStatus" = ${HIRING_POST_AI_STATUS.PROCESSING}, "aiClaimedAt" = NOW(),
@@ -210,7 +210,7 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
     if (!post) return;
     let update: Prisma.HiringPostUpdateManyMutationInput;
     try {
-      update = await this.evaluate(post);
+      update = await this.runSeniorityForPost(post);
     } catch (error) {
       if (!(error instanceof BadRequestException)) {
         this.logger.warn(
@@ -252,7 +252,7 @@ export class HiringPostAiQueueService implements OnModuleInit, OnModuleDestroy {
    * occupation is still sent: as job.py does, the AI then matches the job title exactly against ESCO titles and
    * answers "Choose the occupation for this post." when none matches.
    */
-  private async evaluate(
+  private async runSeniorityForPost(
     post: Parameters<
       RecommendationPayloadMapperService['buildHiringPostPayload']
     >[0],

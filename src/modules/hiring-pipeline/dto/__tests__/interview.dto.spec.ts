@@ -38,7 +38,7 @@ describe('RequestInterviewDto', () => {
 
   it.each([
     ['no times', []],
-    ['4 times', [T1, T2, '2030-01-03T03:00:00Z', '2030-01-04T03:00:00Z']],
+    ['21 times (over the ceiling)', Array.from({ length: 21 }, (_, i) => `2030-02-${String(i + 1).padStart(2, '0')}T03:00:00Z`)],
     ['a time that is not ISO', ['next tuesday']],
     ['not a list', T1],
   ])('refuses %s', async (_name, proposedTimes) => {
@@ -95,7 +95,14 @@ describe('RequestInterviewDto', () => {
 });
 
 describe('InterviewTimesDto', () => {
-  it('needs 1 to 3 ISO times', async () => {
+  it('needs at least one ISO time, and takes more than three (2026-11-29)', async () => {
+    expect(
+      (
+        await messages(InterviewTimesDto, {
+          proposedTimes: [T1, T2, '2030-01-03T03:00:00Z', '2030-01-04T03:00:00Z', '2030-01-05T03:00:00Z'],
+        })
+      ).fields,
+    ).toEqual([]);
     expect(
       (await messages(InterviewTimesDto, { proposedTimes: [T1] })).fields,
     ).toEqual([]);

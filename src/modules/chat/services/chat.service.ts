@@ -58,6 +58,7 @@ type ChatRoomSource = {
   createdAt: Date;
 };
 
+/** Manages Prisma chat rooms, memberships, messages, cursor pagination, read receipts, and unread counts. */
 @Injectable()
 export class ChatService {
   constructor(private prisma: PrismaService) {}

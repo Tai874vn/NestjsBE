@@ -9,6 +9,7 @@
 import { Global, Module } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 
+/** Global module that provides and exports PrismaService for PostgreSQL access across the app. */
 @Global()
 @Module({
   providers: [PrismaService],

@@ -85,6 +85,7 @@ export interface AiFieldOfStudy {
   narrow: string;
 }
 
+/** HTTP client for the external AI service: matching, seniority prediction, ESCO skills, fields of study, and health. */
 @Injectable()
 export class AiRecommendationClient {
   private readonly baseUrl: string;
@@ -104,10 +105,6 @@ export class AiRecommendationClient {
 
   matchJobs(payload: AiJobMatchRequest): Promise<AiMatchResponse> {
     return this.post<AiMatchResponse>('/api/v1/match/jobs', payload);
-  }
-
-  matchCandidates(payload: AiCandidateMatchRequest): Promise<AiMatchResponse> {
-    return this.post<AiMatchResponse>('/api/v1/match/candidates', payload);
   }
 
   matchRecruiterCandidates(

@@ -11,6 +11,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthRedisService } from './auth-redis.service';
 
+/** Provides and exports AuthRedisService and AuthRateLimitGuard for Redis-backed auth session and rate-limit state. */
 @Module({
   imports: [ConfigModule],
   providers: [AuthRedisService, AuthRateLimitGuard],

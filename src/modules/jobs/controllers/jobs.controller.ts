@@ -38,6 +38,7 @@ import { imageUploadOptions } from '../../storage/utils/upload-options';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { Role } from '../../../common/constants/roles';
 
+/** Job listing routes under /api/jobs: public browsing, search, category menus, and authenticated CRUD/image uploads. */
 @Controller('jobs')
 @UseGuards(JwtAuthGuard)
 export class JobsController {

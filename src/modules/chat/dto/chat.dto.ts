@@ -30,6 +30,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Payload for POST /api/chat/rooms and Socket.IO create-room: optional name, memberIds (1-20), and isPrivate flag. */
 export class CreateRoomDto {
   @ApiPropertyOptional({
     description: 'Room name (optional for private chats)',
@@ -57,6 +58,7 @@ export class CreateRoomDto {
   isPrivate?: boolean;
 }
 
+/** Payload for Socket.IO send-message: target roomId and trimmed message content (1-5000 chars). */
 export class SendMessageDto {
   @ApiProperty({ description: 'Room ID' })
   @IsInt()
@@ -71,6 +73,7 @@ export class SendMessageDto {
   content: string;
 }
 
+/** Payload for Socket.IO join-room and leave-room events: target roomId. */
 export class JoinRoomDto {
   @ApiProperty({ description: 'Room ID to join' })
   @IsInt()
@@ -78,6 +81,7 @@ export class JoinRoomDto {
   roomId: number;
 }
 
+/** Payload for Socket.IO get-messages and history queries: roomId, optional limit (1-100), and before ID cursor. */
 export class GetMessagesDto {
   @ApiProperty({ description: 'Room ID' })
   @IsInt()
@@ -103,6 +107,7 @@ export class GetMessagesDto {
   before?: number;
 }
 
+/** Payload for Socket.IO typing event: target roomId and isTyping status flag. */
 export class TypingDto {
   @ApiProperty({ description: 'Room ID' })
   @IsInt()
@@ -143,6 +148,7 @@ export interface RoomResponse {
   createdAt: Date;
 }
 
+/** Payload for Socket.IO mark-as-read event: roomId whose messages are marked read. */
 export class MarkAsReadDto {
   @IsInt()
   @Min(1)

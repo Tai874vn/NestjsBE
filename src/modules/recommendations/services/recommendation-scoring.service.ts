@@ -96,6 +96,7 @@ const SKILL_TERMS: Array<{ name: string; aliases: string[] }> = [
   { name: 'IAM', aliases: ['iam', 'identity and access management'] },
 ];
 
+/** Turns raw AI scores into final scores, match labels, skill gaps, tips, and recruiter classifier decisions. */
 @Injectable()
 export class RecommendationScoringService {
   scoreJobMatch(input: RecommendationScoreInput): RecommendationScore {
@@ -111,7 +112,7 @@ export class RecommendationScoringService {
     return {
       aiScore: score,
       finalScore: score,
-      label: this.label(score),
+      label: this.matchLabel(score),
       skillScore: 0,
       seniorityScore: 0,
       categoryScore: 0,
@@ -133,7 +134,7 @@ export class RecommendationScoringService {
     return {
       aiScore: score,
       finalScore: score,
-      label: isMatch ? this.label(score) : 'low_match',
+      label: isMatch ? this.matchLabel(score) : 'low_match',
       isMatch,
       matchLabel: isMatch ? 'match' : 'no_match',
       threshold,
@@ -169,7 +170,7 @@ export class RecommendationScoringService {
     return {
       aiScore,
       finalScore: this.round(finalScore),
-      label: this.label(finalScore),
+      label: this.matchLabel(finalScore),
       skillScore: this.round(skillScore),
       seniorityScore: this.round(seniorityScore),
       categoryScore: this.round(categoryScore),
@@ -304,7 +305,7 @@ export class RecommendationScoringService {
     return null;
   }
 
-  private label(score: number): RecommendationLabel {
+  private matchLabel(score: number): RecommendationLabel {
     if (score >= 0.75) {
       return 'high_match';
     }

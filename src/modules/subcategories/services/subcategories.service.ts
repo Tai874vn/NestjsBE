@@ -15,6 +15,7 @@ import { UpdateSubcategoryDto } from '../dto/update-subcategory.dto';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 import { StorageService } from '../../storage/services/storage.service';
 
+/** CRUD, paginated search, and image updates on the subcategory table, deleting replaced images and clearing category caches. */
 @Injectable()
 export class SubcategoriesService {
   constructor(

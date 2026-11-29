@@ -14,8 +14,8 @@ function setup() {
     contract: { update: jest.fn().mockResolvedValue({}) },
   };
   const wallet = {
-    release: jest.fn().mockResolvedValue(undefined),
-    refund: jest.fn().mockResolvedValue(undefined),
+    releaseToFreelancer: jest.fn().mockResolvedValue(undefined),
+    refundToClient: jest.fn().mockResolvedValue(undefined),
   };
   const events = { record: jest.fn().mockResolvedValue(undefined) };
   const service = new ContractEndingService(wallet as never, events as never);
@@ -59,9 +59,9 @@ describe('ContractEndingService.end', () => {
       now,
     });
 
-    expect(wallet.release).toHaveBeenCalledTimes(1);
-    expect(wallet.release).toHaveBeenCalledWith(tx, move(32, 400));
-    expect(wallet.refund).not.toHaveBeenCalled();
+    expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
+    expect(wallet.releaseToFreelancer).toHaveBeenCalledWith(tx, move(32, 400));
+    expect(wallet.refundToClient).not.toHaveBeenCalled();
     expect(statusUpdates(tx)).toEqual({ 32: M.APPROVED, 33: M.CANCELLED });
     expect(result).toEqual({
       released: [2],
@@ -83,9 +83,9 @@ describe('ContractEndingService.end', () => {
 
       await service.end(tx as never, contract, 'FREELANCER_LATE', opts);
 
-      expect(wallet.refund).toHaveBeenCalledTimes(1);
-      expect(wallet.refund).toHaveBeenCalledWith(tx, move(32, 400));
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).toHaveBeenCalledTimes(1);
+      expect(wallet.refundToClient).toHaveBeenCalledWith(tx, move(32, 400));
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
       expect(statusUpdates(tx)).toEqual({ 32: M.CANCELLED, 33: M.CANCELLED });
       // No actor given: the sweeper did it.
       expect(events.record).toHaveBeenCalledWith(tx, {
@@ -111,11 +111,11 @@ describe('ContractEndingService.end', () => {
       'NOT_FUNDED',
       { submittedChoice: 'APPROVE' },
     );
-    expect(wallet.refund.mock.calls.map(([, a]) => a)).toEqual([
+    expect(wallet.refundToClient.mock.calls.map(([, a]) => a)).toEqual([
       move(41, 100),
       move(42, 200),
     ]);
-    expect(wallet.release).not.toHaveBeenCalled();
+    expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
   });
 
   it('sets ENDED with reason and time, clears the end request, cancels an OPEN amendment, records contract_ended', async () => {

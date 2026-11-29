@@ -187,15 +187,15 @@ describe('TopUpsService (Stripe)', () => {
     },
   });
 
-  it('start() answers 503 while Stripe is not set up', async () => {
+  it('startTopUp() answers 503 while Stripe is not set up', async () => {
     const { stripe, service } = setup();
     stripe.isConfigured.mockReturnValue(false);
-    await expect(service.start(3, 50)).rejects.toMatchObject({ status: 503 });
+    await expect(service.startTopUp(3, 50)).rejects.toMatchObject({ status: 503 });
   });
 
-  it('start() charges 5 US cents per credit, saves the session id and answers the hosted URL', async () => {
+  it('startTopUp() charges 5 US cents per credit, saves the session id and answers the hosted URL', async () => {
     const { topUp, stripe, service } = setup();
-    const result = await service.start(3, 50);
+    const result = await service.startTopUp(3, 50);
     expect(topUp.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ amountMinor: 250, currency: 'usd', amountVnd: 50000, provider: 'STRIPE' }),
     });
@@ -214,10 +214,10 @@ describe('TopUpsService (Stripe)', () => {
     expect(result).toEqual({ topUpId: 7, checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_9' });
   });
 
-  it('start() marks the top-up FAILED and answers 503 when Stripe refuses', async () => {
+  it('startTopUp() marks the top-up FAILED and answers 503 when Stripe refuses', async () => {
     const { topUp, stripe, service } = setup();
     stripe.createCheckoutSession.mockRejectedValueOnce(new Error('Stripe answered 400'));
-    await expect(service.start(3, 50)).rejects.toMatchObject({ status: 503 });
+    await expect(service.startTopUp(3, 50)).rejects.toMatchObject({ status: 503 });
     expect(topUp.update).toHaveBeenLastCalledWith({
       where: { id: 7 },
       data: { status: TopUpStatus.FAILED },
@@ -261,17 +261,17 @@ describe('TopUpsService (Stripe)', () => {
     expect(b.state.row!.status).toBe(TopUpStatus.FAILED);
   });
 
-  it('status() hides other users’ top-ups and asks Stripe only after the webhook had time', async () => {
+  it('getTopUpStatus() hides other users’ top-ups and asks Stripe only after the webhook had time', async () => {
     const other = setup({ userId: 99 });
-    await expect(other.service.status(3, 7)).rejects.toMatchObject({ status: 404 });
+    await expect(other.service.getTopUpStatus(3, 7)).rejects.toMatchObject({ status: 404 });
 
     const { state, stripe, wallet, service } = setup({});
     const created = state.row!.createdAt.getTime();
-    await service.status(3, 7, new Date(created + LOOKUP_AFTER_MS - 1));
+    await service.getTopUpStatus(3, 7, new Date(created + LOOKUP_AFTER_MS - 1));
     expect(stripe.retrieveSession).not.toHaveBeenCalled();
 
     stripe.retrieveSession.mockResolvedValueOnce(event('x').data.object);
-    const view = await service.status(3, 7, new Date(created + LOOKUP_AFTER_MS));
+    const view = await service.getTopUpStatus(3, 7, new Date(created + LOOKUP_AFTER_MS));
     expect(stripe.retrieveSession).toHaveBeenCalledWith('cs_test_1');
     expect(view).toEqual({ topUpId: 7, status: 'PAID', credits: 50, available: 5050 });
     expect(wallet.creditTopUp).toHaveBeenCalledTimes(1);

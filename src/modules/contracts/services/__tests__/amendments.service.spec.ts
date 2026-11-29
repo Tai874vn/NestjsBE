@@ -183,9 +183,9 @@ function setup(milestones: FakeMilestone[], status: ContractStatus = C.ACTIVE) {
     (callback: (tx: typeof prisma) => unknown) => callback(prisma),
   );
   const wallet = {
-    hold: jest.fn().mockResolvedValue(undefined),
-    release: jest.fn().mockResolvedValue(undefined),
-    refund: jest.fn().mockResolvedValue(undefined),
+    holdForMilestone: jest.fn().mockResolvedValue(undefined),
+    releaseToFreelancer: jest.fn().mockResolvedValue(undefined),
+    refundToClient: jest.fn().mockResolvedValue(undefined),
   };
   const events = {
     record: jest.fn().mockResolvedValue(undefined),
@@ -517,7 +517,7 @@ describe('AmendmentsService', () => {
         ),
       );
       expect(state.status).toBe(C.ACTIVE);
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
     });
 
     it('with APPROVE the contract is ENDED (MUTUAL) and the submitted milestone is released', async () => {
@@ -531,8 +531,8 @@ describe('AmendmentsService', () => {
         submittedChoice: 'APPROVE',
       });
 
-      expect(wallet.release).toHaveBeenCalledTimes(1);
-      expect(wallet.refund).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
       expect(state.milestones[0].status).toBe(M.APPROVED);
       expect(state.milestones[1].status).toBe(M.CANCELLED);
       expect(state.status).toBe(C.ENDED);
@@ -560,7 +560,7 @@ describe('AmendmentsService', () => {
 
       await service.acceptEnd(20, freelancer, {});
 
-      expect(wallet.refund).toHaveBeenCalledTimes(1);
+      expect(wallet.refundToClient).toHaveBeenCalledTimes(1);
       expect(state.status).toBe(C.ENDED);
     });
 

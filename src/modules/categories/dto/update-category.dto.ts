@@ -12,6 +12,7 @@ import { Transform } from 'class-transformer';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
+/** Body of PUT /api/categories/:id: optional trimmed category name (max 120 chars). */
 export class UpdateCategoryDto {
   @Transform(optionalTrimString)
   @IsOptional()

@@ -25,6 +25,7 @@ import { ValidatedUser } from '../../../types';
 import { ConnectionsQueryDto } from '../dto/connections-query.dto';
 import { ConnectionsService } from '../services/connections.service';
 
+/** Authenticated routes under /api/connections for listing connections, requests, suggestions, status, and accepting or removing links. */
 @Controller('connections')
 @UseGuards(JwtAuthGuard)
 export class ConnectionsController {

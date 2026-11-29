@@ -25,7 +25,7 @@ import { HiringEventsService } from './hiring-events.service';
 /** Why a post was swept: it is full (POSITION_FILLED) or the recruiter closed it (POST_CLOSED). */
 export type SweepReason = 'POSITION_FILLED' | 'POST_CLOSED';
 
-/** The statuses an application can still move forward from (APPLIED, REVIEWING, INTERVIEWING, OFFERED). */
+/** The statuses an application can still move forward from (APPLIED, INTERVIEWING, OFFERED). */
 const ACTIVE_STATUSES = Object.values(HiringApplicationStatus).filter(isActive);
 
 /** Interviews that are not finished yet. */

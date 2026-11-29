@@ -35,6 +35,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Tracks total and per-step durations for one named operation and logs a JSON line on end or failure. */
 export class OperationTimer {
   private readonly startedAt = performance.now();
   private readonly fields: ObservabilityFields;
@@ -102,6 +103,7 @@ export class OperationTimer {
   }
 }
 
+/** Creates OperationTimer instances and logs structured JSON telemetry for slow, failed, or watched HTTP requests. */
 @Injectable()
 export class ObservabilityService {
   private readonly logger = new Logger('Observability');

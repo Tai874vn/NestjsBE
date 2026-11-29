@@ -12,6 +12,7 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 
+/** PrismaClient backed by a pg connection pool; connects on module init and closes the pool on shutdown. */
 @Injectable()
 export class PrismaService
   extends PrismaClient

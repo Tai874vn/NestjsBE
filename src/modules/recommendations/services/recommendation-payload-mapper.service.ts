@@ -57,6 +57,7 @@ export type HiringPostForRecommendation = {
   updatedAt: Date;
 };
 
+/** Maps profiles, resumes, and hiring posts into AI payloads, redacting contact info and resolving ESCO occupations. */
 @Injectable()
 export class RecommendationPayloadMapperService {
   buildResumePayload(user: UserForRecommendation): Record<string, unknown> {

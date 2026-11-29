@@ -25,6 +25,7 @@ import { AuthSessionService } from '../../auth/session/auth-session.service';
 import { StorageService } from '../../storage/services/storage.service';
 import { EmailVerificationService } from '../../auth/services/email-verification.service';
 
+/** Admin user CRUD, pagination/name search, self email-change requests, and account deletion with session and file cleanup. */
 @Injectable()
 export class UsersService {
   constructor(

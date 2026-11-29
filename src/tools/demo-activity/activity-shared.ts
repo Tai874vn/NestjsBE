@@ -72,7 +72,6 @@ export type ActivityInput = {
 
 export type ApplicationStatus =
   | 'APPLIED'
-  | 'REVIEWING'
   | 'INTERVIEWING'
   | 'OFFERED'
   | 'HIRED'

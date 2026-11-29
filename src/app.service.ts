@@ -11,6 +11,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 
+/** Serves the root hello text and checks PostgreSQL readiness with a raw SELECT 1 query. */
 @Injectable()
 export class AppService {
   constructor(private readonly prisma: PrismaService) {}

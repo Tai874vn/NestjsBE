@@ -108,7 +108,7 @@ type LedgerRow = Prisma.LedgerEntryGetPayload<{
  * (a group of database changes saved together or not at all), so the milestone change and the
  * credit move are saved together.
  *
- * Locks: lock() takes the wallet rows with SELECT ... FOR UPDATE ("these rows are mine until the
+ * Locks: lockWallets() takes the wallet rows with SELECT ... FOR UPDATE ("these rows are mine until the
  * transaction ends"), always in ascending user id order. Two transactions that both need wallets 3
  * and 9 then always wait in the same order and never block each other forever (a deadlock).
  * Callers lock their contract (or proposal) row first, then the wallets.
@@ -129,7 +129,10 @@ export class WalletService {
    * the second insert waits for the first, then does nothing and returns no row, so only the
    * request that really made the wallet writes the SEED row.
    */
-  async ensure(tx: Prisma.TransactionClient, userId: number): Promise<void> {
+  async createWalletIfMissing(
+    tx: Prisma.TransactionClient,
+    userId: number,
+  ): Promise<void> {
     const created = await tx.$queryRaw<{ userId: number }[]>`
       INSERT INTO "wallets" ("userId", "available", "held", "updatedAt")
       VALUES (${userId}, ${STARTING_GRANT}, 0, NOW())
@@ -149,16 +152,16 @@ export class WalletService {
   }
 
   /**
-   * Makes (ensure) and locks the wallets of these users, in ascending user id order.
+   * Makes (createWalletIfMissing) and locks the wallets of these users, in ascending user id order.
    * Answers each user's balance read after the lock.
    */
-  async lock(
+  async lockWallets(
     tx: Prisma.TransactionClient,
     userIds: number[],
   ): Promise<Map<number, Balance>> {
     const ids = [...new Set(userIds)].sort((a, b) => a - b);
     for (const id of ids) {
-      await this.ensure(tx, id);
+      await this.createWalletIfMissing(tx, id);
     }
     // ORDER BY before FOR UPDATE: Postgres takes the row locks in this order.
     const rows = await tx.$queryRaw<
@@ -177,18 +180,21 @@ export class WalletService {
   }
 
   /** Funding: the client's available goes down and held goes up by the amount (FUND_HOLD). */
-  async hold(tx: Prisma.TransactionClient, a: MilestoneMove): Promise<void> {
-    const wallets = await this.lock(tx, [a.clientId, a.freelancerId]);
+  async holdForMilestone(
+    tx: Prisma.TransactionClient,
+    a: MilestoneMove,
+  ): Promise<void> {
+    const wallets = await this.lockWallets(tx, [a.clientId, a.freelancerId]);
     const client = wallets.get(a.clientId)!;
     if (client.available < a.amount) {
       throw new InsufficientCreditsError(client.available, a.amount);
     }
-    await this.change(tx, {
+    await this.applyBalanceChange(tx, {
       userId: a.clientId,
       type: LedgerType.FUND_HOLD,
       availableDelta: -a.amount,
       heldDelta: a.amount,
-      links: this.links(a, a.freelancerId),
+      links: this.ledgerLinks(a, a.freelancerId),
     });
   }
 
@@ -196,33 +202,39 @@ export class WalletService {
    * Approval: the client's held goes down (RELEASE row of the client) and the freelancer's
    * available goes up (RELEASE row of the freelancer).
    */
-  async release(tx: Prisma.TransactionClient, a: MilestoneMove): Promise<void> {
-    await this.lockHeld(tx, a);
-    await this.change(tx, {
+  async releaseToFreelancer(
+    tx: Prisma.TransactionClient,
+    a: MilestoneMove,
+  ): Promise<void> {
+    await this.lockAndCheckHeld(tx, a);
+    await this.applyBalanceChange(tx, {
       userId: a.clientId,
       type: LedgerType.RELEASE,
       availableDelta: 0,
       heldDelta: -a.amount,
-      links: this.links(a, a.freelancerId),
+      links: this.ledgerLinks(a, a.freelancerId),
     });
-    await this.change(tx, {
+    await this.applyBalanceChange(tx, {
       userId: a.freelancerId,
       type: LedgerType.RELEASE,
       availableDelta: a.amount,
       heldDelta: 0,
-      links: this.links(a, a.clientId),
+      links: this.ledgerLinks(a, a.clientId),
     });
   }
 
   /** Refund: the held credits go back to the client's available (one REFUND row). */
-  async refund(tx: Prisma.TransactionClient, a: MilestoneMove): Promise<void> {
-    await this.lockHeld(tx, a);
-    await this.change(tx, {
+  async refundToClient(
+    tx: Prisma.TransactionClient,
+    a: MilestoneMove,
+  ): Promise<void> {
+    await this.lockAndCheckHeld(tx, a);
+    await this.applyBalanceChange(tx, {
       userId: a.clientId,
       type: LedgerType.REFUND,
       availableDelta: a.amount,
       heldDelta: -a.amount,
-      links: this.links(a, a.freelancerId),
+      links: this.ledgerLinks(a, a.freelancerId),
     });
   }
 
@@ -231,8 +243,8 @@ export class WalletService {
     tx: Prisma.TransactionClient,
     a: { userId: number; credits: number; topUpId: number },
   ): Promise<void> {
-    await this.lock(tx, [a.userId]);
-    await this.change(tx, {
+    await this.lockWallets(tx, [a.userId]);
+    await this.applyBalanceChange(tx, {
       userId: a.userId,
       type: LedgerType.TOP_UP,
       availableDelta: a.credits,
@@ -242,9 +254,9 @@ export class WalletService {
   }
 
   /** The wallet page header. Makes the wallet on the first call. */
-  async summary(userId: number): Promise<WalletSummary> {
+  async getWalletSummary(userId: number): Promise<WalletSummary> {
     const wallet = await this.prisma.$transaction(async (tx) => {
-      await this.ensure(tx, userId);
+      await this.createWalletIfMissing(tx, userId);
       return tx.wallet.findUnique({ where: { userId } });
     });
     // Only RELEASE rows count: the client's rows have heldDelta < 0 (paid out), the
@@ -273,14 +285,16 @@ export class WalletService {
   }
 
   /** The user's ledger, newest first. Makes the wallet first so a new user sees the SEED row. */
-  async ledger(
+  async getLedgerPage(
     userId: number,
     page: number,
     pageSize: number,
   ): Promise<Paginated<LedgerEntryView>> {
     const size = Math.min(Math.max(1, pageSize), LEDGER_MAX_PAGE_SIZE);
     const current = Math.max(1, page);
-    await this.prisma.$transaction((tx) => this.ensure(tx, userId));
+    await this.prisma.$transaction((tx) =>
+      this.createWalletIfMissing(tx, userId),
+    );
     const where = { userId };
     const [rows, total] = await Promise.all([
       this.prisma.ledgerEntry.findMany({
@@ -293,7 +307,7 @@ export class WalletService {
       this.prisma.ledgerEntry.count({ where }),
     ]);
     return {
-      data: rows.map((r) => this.view(r)),
+      data: rows.map((r) => this.toLedgerEntryView(r)),
       total,
       page: current,
       pageSize: size,
@@ -302,11 +316,11 @@ export class WalletService {
   }
 
   /** Locks both wallets of a move and checks the client really holds the amount. */
-  private async lockHeld(
+  private async lockAndCheckHeld(
     tx: Prisma.TransactionClient,
     a: MilestoneMove,
   ): Promise<void> {
-    const wallets = await this.lock(tx, [a.clientId, a.freelancerId]);
+    const wallets = await this.lockWallets(tx, [a.clientId, a.freelancerId]);
     const held = wallets.get(a.clientId)!.held;
     if (held < a.amount) {
       // A bug in the caller, not a user mistake: the milestone says funded but the credits are not held.
@@ -316,7 +330,7 @@ export class WalletService {
     }
   }
 
-  private links(a: MilestoneMove, counterpartyId: number) {
+  private ledgerLinks(a: MilestoneMove, counterpartyId: number) {
     return {
       contractId: a.contractId,
       milestoneId: a.milestoneId,
@@ -325,7 +339,7 @@ export class WalletService {
   }
 
   /** Changes one locked wallet and writes its ledger row with the balances after the change. */
-  private async change(
+  private async applyBalanceChange(
     tx: Prisma.TransactionClient,
     c: {
       userId: number;
@@ -362,7 +376,7 @@ export class WalletService {
     });
   }
 
-  private view(r: LedgerRow): LedgerEntryView {
+  private toLedgerEntryView(r: LedgerRow): LedgerEntryView {
     return {
       id: r.id,
       type: r.type,

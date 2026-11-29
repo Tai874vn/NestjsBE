@@ -121,6 +121,10 @@ export type ContractAnnounceInput = {
   chat?: { fromId: number; toId: number; text: string };
 };
 
+/**
+ * Saves contract history rows (ContractEvent), sends post-commit notifications and chat lines,
+ * and clears cached user data when a contract completes.
+ */
 @Injectable()
 export class ContractEventsService {
   private readonly logger = new Logger('ContractEventsService');

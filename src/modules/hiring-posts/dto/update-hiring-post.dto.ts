@@ -13,6 +13,7 @@ import { HiringPostStatus } from '@prisma/client';
 import { IsEnum, IsOptional } from 'class-validator';
 import { CreateHiringPostDto } from './create-hiring-post.dto';
 
+/** Body of PATCH /api/hiring-posts/:id: optional fields from CreateHiringPostDto plus post status. */
 export class UpdateHiringPostDto extends PartialType(CreateHiringPostDto) {
   @IsOptional()
   @IsEnum(HiringPostStatus)

@@ -91,7 +91,7 @@ type StepInput = {
   now: Date;
 };
 
-/** The notification of a step, without the parts run() fills in. */
+/** The notification of a step, without the parts runProposalStep() fills in. */
 type StepNotice = Omit<
   ContractAnnounceInput,
   'recipientId' | 'actorId' | 'actorName' | 'proposalId' | 'recipientSide'
@@ -121,7 +121,7 @@ type ParsedVersion = {
  * Proposals: a client's offer on a service, with versions (counter-offers) until one side accepts,
  * declines or withdraws. Accepting makes the contract in the same transaction.
  *
- * Every action on an existing proposal runs the same way (see run()):
+ * Every action on an existing proposal runs the same way (see runProposalStep()):
  *  1. A transaction (a group of database changes saved together or not at all) locks the proposal
  *     row with SELECT ... FOR UPDATE ("this row is mine until the transaction ends"). So when the
  *     freelancer accepts version 2 while the client sends version 3, one waits for the other, and
@@ -194,7 +194,7 @@ export class ProposalsService {
       throw error;
     }
 
-    const detail = await this.detail(proposalId, viewer);
+    const detail = await this.getProposalDetail(proposalId, viewer);
     const clientName = detail.client.name;
     await this.events.announce({
       recipientId: job.creatorId,
@@ -251,17 +251,17 @@ export class ProposalsService {
   }
 
   // GET /api/proposals/:id — One proposal with all its versions (only its two sides or admin).
-  // Query: see detail() below
+  // Query: see getProposalDetail() below
   async findOne(id: number, viewer: Viewer) {
     return {
       message: 'Proposal fetched',
-      content: await this.detail(id, viewer),
+      content: await this.getProposalDetail(id, viewer),
     };
   }
 
   /** The side whose turn it is: a new version with edits; the turn passes to the other side. */
   counter(id: number, viewer: Viewer, input: VersionInput) {
-    return this.run(id, viewer, {
+    return this.runProposalStep(id, viewer, {
       action: 'counter',
       message: 'Counter-offer sent',
       write: async ({ tx, proposal, side, now }) => {
@@ -311,7 +311,7 @@ export class ProposalsService {
    * milestones get positions 1, 2, 3... and status PENDING.
    */
   accept(id: number, viewer: Viewer, version: number) {
-    return this.run(id, viewer, {
+    return this.runProposalStep(id, viewer, {
       action: 'accept',
       acceptVersion: version,
       message: 'Proposal accepted',
@@ -399,7 +399,7 @@ export class ProposalsService {
 
   /** The side whose turn it is says no, with an optional note. */
   decline(id: number, viewer: Viewer, note?: string) {
-    return this.run(id, viewer, {
+    return this.runProposalStep(id, viewer, {
       action: 'decline',
       message: 'Proposal declined',
       write: async ({ tx, proposal, now }) => {
@@ -430,7 +430,7 @@ export class ProposalsService {
 
   /** The person who sent the latest version takes it back. */
   withdraw(id: number, viewer: Viewer) {
-    return this.run(id, viewer, {
+    return this.runProposalStep(id, viewer, {
       action: 'withdraw',
       message: 'Proposal withdrawn',
       write: async ({ tx, proposal, now }) => {
@@ -454,7 +454,7 @@ export class ProposalsService {
   }
 
   /** The proposal page for one of its two sides; anyone else gets 403. */
-  async detail(id: number, viewer: Viewer): Promise<ProposalDetail> {
+  async getProposalDetail(id: number, viewer: Viewer): Promise<ProposalDetail> {
     const row = await this.prisma.proposal.findUnique({
       where: { id },
       include: proposalDetailInclude,
@@ -466,7 +466,7 @@ export class ProposalsService {
   }
 
   /** The shared steps of every action (see the class comment). */
-  private async run<R>(id: number, viewer: Viewer, step: Step<R>) {
+  private async runProposalStep<R>(id: number, viewer: Viewer, step: Step<R>) {
     const { proposal, side, result } = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM "proposals" WHERE id = ${id} FOR UPDATE`;
@@ -514,7 +514,10 @@ export class ProposalsService {
       recipientSide: other,
     });
 
-    return { message: step.message, content: await this.detail(id, viewer) };
+    return {
+      message: step.message,
+      content: await this.getProposalDetail(id, viewer),
+    };
   }
 
   /** Check a version (rules in contract-rules.ts → 400) and get it ready to save. */

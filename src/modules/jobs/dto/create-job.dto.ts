@@ -55,6 +55,7 @@ export class MilestoneTemplateItemDto {
   share: number;
 }
 
+/** Body of POST /api/jobs: title, subcategory, optional price, descriptions, work mode, area, and milestone template. */
 export class CreateJobDto {
   @Transform(trimString)
   @IsNotEmpty()

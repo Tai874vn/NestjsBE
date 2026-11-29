@@ -22,6 +22,7 @@ export type RecommendationQuota = {
   resetAt: string;
 };
 
+/** Enforces daily UTC AI recommendation limits (5/day users, 100/day admins) in Prisma with reserve and refund support. */
 @Injectable()
 export class RecommendationQuotaService {
   constructor(private readonly prisma: PrismaService) {}

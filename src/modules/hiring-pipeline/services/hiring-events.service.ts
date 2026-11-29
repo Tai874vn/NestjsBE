@@ -27,7 +27,6 @@ import { NotificationsService } from '../../notifications/services/notifications
 export type HiringEventDataMap = {
   applied: undefined;
   reapplied: undefined;
-  shortlisted: undefined;
   /** reason: why the post rejected everyone (a "sweep"); null when the recruiter chose to reject. */
   rejected: {
     reason: 'POSITION_FILLED' | 'POST_CLOSED' | null;
@@ -61,7 +60,7 @@ export type HiringEventDataMap = {
   interview_completed: { interviewId: number };
 };
 
-/** The names of all history rows: applied, reapplied, shortlisted, rejected, offer_sent, ... */
+/** The names of all history rows: applied, reapplied, rejected, offer_sent, ... */
 export type HiringEventType = keyof HiringEventDataMap;
 
 /** One row of the application's history (who did what, and when), with the data its type carries. */
@@ -112,6 +111,7 @@ export type AnnounceInput = {
   chatBetween?: { recruiterId: number; candidateId: number };
 };
 
+/** Saves application history rows (HiringApplicationEvent) and sends post-commit notifications and chat messages. */
 @Injectable()
 export class HiringEventsService {
   private readonly logger = new Logger('HiringEventsService');

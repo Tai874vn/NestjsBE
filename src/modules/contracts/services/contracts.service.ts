@@ -65,7 +65,7 @@ const NO_WARNINGS = {
 
 /**
  * The contract and milestone actions: fund, submit work, request changes, approve, and the
- * client's own early end. Every one runs through ContractStepService.run() (contract row lock,
+ * client's own early end. Every one runs through ContractStepService.runContractStep() (contract row lock,
  * fresh read, side check, write, then notice after the save). The money moves go through
  * WalletService inside the same transaction, so a milestone change and its credits are saved
  * together or not at all.
@@ -87,13 +87,13 @@ export class ContractsService {
    */
   async fund(milestoneId: number, viewer: ContractViewer) {
     const contractId = await this.step.contractIdOfMilestone(milestoneId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Milestone funded',
       write: async ({ tx, contract, side, now }) => {
         const m = this.checkAction('fund', contract, milestoneId, side);
-        // Throws InsufficientCreditsError when the client has too few credits; run() turns it
+        // Throws InsufficientCreditsError when the client has too few credits; runContractStep() turns it
         // into 409 with the exact sentence.
-        await this.wallet.hold(tx, this.moveOf(contract, m));
+        await this.wallet.holdForMilestone(tx, this.moveOf(contract, m));
         await tx.milestone.update({
           where: { id: m.id },
           data: { status: M.FUNDED, fundedAt: now, ...NO_WARNINGS },
@@ -131,7 +131,7 @@ export class ContractsService {
   ) {
     const work = this.checkWork(input);
     const contractId = await this.step.contractIdOfMilestone(milestoneId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Work submitted',
       write: async ({ tx, contract, side, now }) => {
         const m = this.checkAction('submit', contract, milestoneId, side);
@@ -193,7 +193,7 @@ export class ContractsService {
   ) {
     const feedback = this.checkNote(note);
     const contractId = await this.step.contractIdOfMilestone(milestoneId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Changes requested',
       write: async ({ tx, contract, side, now }) => {
         const m = this.checkAction(
@@ -248,7 +248,7 @@ export class ContractsService {
    */
   async approve(milestoneId: number, viewer: ContractViewer) {
     const contractId = await this.step.contractIdOfMilestone(milestoneId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Milestone approved',
       write: async ({ tx, contract, side, now }) => {
         const m = this.checkAction('approve', contract, milestoneId, side);
@@ -295,7 +295,7 @@ export class ContractsService {
    * two sides end it together (end requests) so the freelancer is not left unpaid.
    */
   async end(contractId: number, viewer: ContractViewer) {
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Contract ended',
       write: async ({ tx, contract, side, now }) => {
         this.assertActive(contract);

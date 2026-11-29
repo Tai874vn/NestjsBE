@@ -41,6 +41,7 @@ import {
   UserForRecommendation,
 } from './recommendation-payload-mapper.service';
 
+/** Orchestrates AI job and candidate matching: Redis/DB lookups, run locks, daily quota, AI calls, and match scoring. */
 @Injectable()
 export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name);

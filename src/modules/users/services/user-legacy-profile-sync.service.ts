@@ -11,6 +11,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma.service';
 
+/** Mirrors normalized userSkill and userCertification rows back into the legacy JSON columns on the user record. */
 @Injectable()
 export class UserLegacyProfileSyncService {
   constructor(private readonly prisma: PrismaService) {}

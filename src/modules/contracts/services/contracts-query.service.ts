@@ -88,11 +88,11 @@ export class ContractsQueryService {
   }
 
   // GET /api/contracts/:id — One contract with milestones, changes and reviews (only its two sides or admin).
-  // Query: see detail() below
+  // Query: see getContractDetail() below
   async findOne(id: number, viewer: { id: number; role?: Role }) {
     return {
       message: 'Contract fetched',
-      content: await this.detail(id, viewer),
+      content: await this.getContractDetail(id, viewer),
     };
   }
 
@@ -101,7 +101,7 @@ export class ContractsQueryService {
    * client side). Anyone else gets 403. Every submission of every milestone is in it, also after
    * the contract ended (the client keeps read access forever).
    */
-  async detail(
+  async getContractDetail(
     id: number,
     viewer: { id: number; role?: Role },
   ): Promise<ContractDetail> {

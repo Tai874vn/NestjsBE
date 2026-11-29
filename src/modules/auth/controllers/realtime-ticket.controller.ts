@@ -19,6 +19,7 @@ import { AuthGuard } from '@nestjs/passport';
 import * as express from 'express';
 import { RealtimeTicketService } from '../services/realtime-ticket.service';
 
+/** Issues short-lived WebSocket authentication tickets at GET /api/auth/realtime-ticket. */
 @Controller('auth')
 export class RealtimeTicketController {
   constructor(private readonly ticketService: RealtimeTicketService) {}

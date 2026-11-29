@@ -20,6 +20,7 @@ import type {
   RealtimeSocketClaims,
 } from '../utils/authenticated-socket.type';
 
+/** Authenticates /chat Socket.IO handshakes via JWT (auth, Bearer header, or cookie) and verifies the user session. */
 @Injectable()
 export class ChatSocketAuthService {
   private readonly logger = new Logger('ChatSocketAuthService');

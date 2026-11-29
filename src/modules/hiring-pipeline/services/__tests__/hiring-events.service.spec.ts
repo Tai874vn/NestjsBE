@@ -26,8 +26,8 @@ describe('HiringEventsService', () => {
 
   const base = {
     actorId: 3,
-    title: 'Shortlisted',
-    body: 'You are on the shortlist for Senior Test Engineer.',
+    title: 'Interview requested',
+    body: 'Lan Tran asked you to an interview for Senior Test Engineer.',
     applicationId: 21,
     postId: 8,
     postTitle: 'Senior Test Engineer',

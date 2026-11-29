@@ -171,9 +171,9 @@ function setup(milestones: FakeMilestone[], status: ContractStatus = C.ACTIVE) {
     (callback: (tx: typeof prisma) => unknown) => callback(prisma),
   );
   const wallet = {
-    hold: jest.fn().mockResolvedValue(undefined),
-    release: jest.fn().mockResolvedValue(undefined),
-    refund: jest.fn().mockResolvedValue(undefined),
+    holdForMilestone: jest.fn().mockResolvedValue(undefined),
+    releaseToFreelancer: jest.fn().mockResolvedValue(undefined),
+    refundToClient: jest.fn().mockResolvedValue(undefined),
   };
   const events = {
     record: jest.fn().mockResolvedValue(undefined),
@@ -235,8 +235,8 @@ describe('ContractsService', () => {
       const result = await service.fund(31, client);
 
       contractLocked(prisma);
-      expect(wallet.hold).toHaveBeenCalledTimes(1);
-      expect(wallet.hold).toHaveBeenCalledWith(prisma, {
+      expect(wallet.holdForMilestone).toHaveBeenCalledTimes(1);
+      expect(wallet.holdForMilestone).toHaveBeenCalledWith(prisma, {
         clientId: 3,
         freelancerId: 9,
         amount: 300,
@@ -299,7 +299,7 @@ describe('ContractsService', () => {
         new ConflictException('Milestone 1 is already funded.'),
       );
 
-      expect(wallet.hold).toHaveBeenCalledTimes(1);
+      expect(wallet.holdForMilestone).toHaveBeenCalledTimes(1);
       expect(events.announce).toHaveBeenCalledTimes(1);
     });
 
@@ -307,7 +307,7 @@ describe('ContractsService', () => {
       const { wallet, events, service, state } = setup([
         milestone(31, 1, M.PENDING, 2000),
       ]);
-      wallet.hold.mockRejectedValue(new InsufficientCreditsError(1250, 2000));
+      wallet.holdForMilestone.mockRejectedValue(new InsufficientCreditsError(1250, 2000));
 
       const error = await service.fund(31, client).catch((e: unknown) => e);
 
@@ -330,7 +330,7 @@ describe('ContractsService', () => {
           'Fund milestone 2 after milestone 1 is approved.',
         ),
       );
-      expect(wallet.hold).not.toHaveBeenCalled();
+      expect(wallet.holdForMilestone).not.toHaveBeenCalled();
     });
 
     it('the freelancer cannot fund (403) and a stranger gets "This contract is not yours." (403)', async () => {
@@ -342,7 +342,7 @@ describe('ContractsService', () => {
       await expect(service.fund(31, stranger)).rejects.toThrow(
         new ForbiddenException('This contract is not yours.'),
       );
-      expect(wallet.hold).not.toHaveBeenCalled();
+      expect(wallet.holdForMilestone).not.toHaveBeenCalled();
     });
 
     it('an imported contract funds like any other (one hold)', async () => {
@@ -354,7 +354,7 @@ describe('ContractsService', () => {
 
       const result = await service.fund(31, client);
 
-      expect(wallet.hold).toHaveBeenCalledTimes(1);
+      expect(wallet.holdForMilestone).toHaveBeenCalledTimes(1);
       expect(result.content).toMatchObject({ imported: true, held: 1000 });
     });
   });
@@ -495,7 +495,7 @@ describe('ContractsService', () => {
           amount: 300,
         }),
       );
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
       expect(state.milestones[0].status).toBe(M.APPROVED);
       expect(state.status).toBe(C.ACTIVE);
       expect(result.content).toMatchObject({ paid: 300, remaining: 700 });
@@ -509,8 +509,8 @@ describe('ContractsService', () => {
 
       const result = await service.approve(32, client);
 
-      expect(wallet.release).toHaveBeenCalledTimes(1);
-      expect(wallet.release).toHaveBeenCalledWith(prisma, {
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledWith(prisma, {
         clientId: 3,
         freelancerId: 9,
         amount: 700,
@@ -547,7 +547,7 @@ describe('ContractsService', () => {
       await expect(service.approve(31, client)).rejects.toThrow(
         ConflictException,
       );
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
     });
 
     it('invalidates user:profile:<freelancerId> after commit only when the contract completes', async () => {
@@ -597,7 +597,7 @@ describe('ContractsService', () => {
         ),
       );
       expect(state.status).toBe(C.ACTIVE);
-      expect(wallet.refund).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
     });
 
     it('with nothing held: ENDED (CLIENT_ENDED), PENDING milestones CANCELLED, APPROVED kept', async () => {
@@ -616,8 +616,8 @@ describe('ContractsService', () => {
         M.APPROVED,
         M.CANCELLED,
       ]);
-      expect(wallet.refund).not.toHaveBeenCalled();
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.refundToClient).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
       expect(events.record).toHaveBeenCalledWith(prisma, {
         contractId: 20,
         actorId: 3,
@@ -649,11 +649,11 @@ describe('ContractsService', () => {
   describe('reading', () => {
     it('a stranger gets 403; an admin may read', async () => {
       const { query } = setup([milestone(31, 1, M.PENDING, 300)]);
-      await expect(query.detail(20, stranger)).rejects.toThrow(
+      await expect(query.getContractDetail(20, stranger)).rejects.toThrow(
         new ForbiddenException('This contract is not yours.'),
       );
       await expect(
-        query.detail(20, { id: 1, role: Role.ADMIN }),
+        query.getContractDetail(20, { id: 1, role: Role.ADMIN }),
       ).resolves.toMatchObject({ id: 20 });
     });
 
@@ -676,7 +676,7 @@ describe('ContractsService', () => {
       state.milestones[1].submissions = [sub(2, 2), sub(1, 1)];
       state.milestones[0].submissions = [{ ...sub(3, 1), milestoneId: 31 }];
 
-      const detail = await query.detail(20, client);
+      const detail = await query.getContractDetail(20, client);
 
       expect(detail.milestones[0].submissions).toHaveLength(1);
       expect(detail.milestones[1].submissions.map((s) => s.number)).toEqual([
@@ -686,7 +686,7 @@ describe('ContractsService', () => {
 
     it('the history reads the proposal rows and the contract rows, oldest first', async () => {
       const { prisma, query } = setup([milestone(31, 1, M.PENDING, 300)]);
-      await query.detail(20, freelancer);
+      await query.getContractDetail(20, freelancer);
       expect(prisma.contractEvent.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { OR: [{ contractId: 20 }, { proposalId: 5 }] },
@@ -724,7 +724,7 @@ describe('ContractsService', () => {
 
       await amendments.acceptEnd(20, freelancer, {});
 
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
       expect(state.status).toBe(C.ENDED);
     });
 
@@ -746,7 +746,7 @@ describe('ContractsService', () => {
       await expect(amendments.acceptEnd(20, freelancer, {})).rejects.toThrow(
         WORK_CHANGED,
       );
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
       expect(state.status).toBe(C.ACTIVE);
     });
 
@@ -768,7 +768,7 @@ describe('ContractsService', () => {
         WORK_CHANGED,
       );
       // Only the hand approval of milestone 1 paid anything.
-      expect(wallet.release).toHaveBeenCalledTimes(1);
+      expect(wallet.releaseToFreelancer).toHaveBeenCalledTimes(1);
       expect(state.milestones[1].status).toBe(M.SUBMITTED);
       expect(state.status).toBe(C.ACTIVE);
     });
@@ -789,7 +789,7 @@ describe('ContractsService', () => {
       await expect(amendments.acceptEnd(20, freelancer, {})).rejects.toThrow(
         WORK_CHANGED,
       );
-      expect(wallet.release).not.toHaveBeenCalled();
+      expect(wallet.releaseToFreelancer).not.toHaveBeenCalled();
     });
 
     it('approving the last milestone completes the contract and closes the end request and an OPEN amendment', async () => {

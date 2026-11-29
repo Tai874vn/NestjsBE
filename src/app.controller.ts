@@ -11,6 +11,7 @@ import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
 import { Public } from './common/decorators/public.decorator';
 
+/** Public root greeting and health probe routes: GET /api, GET /api/health/live, and GET /api/health/ready. */
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) {}

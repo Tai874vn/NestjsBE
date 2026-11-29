@@ -123,7 +123,7 @@ export class ContractEndingService {
     opts: ApproveOptions,
   ): Promise<{ completed: boolean }> {
     const { actorId, now, auto } = opts;
-    await this.wallet.release(tx, {
+    await this.wallet.releaseToFreelancer(tx, {
       clientId: contract.clientId,
       freelancerId: contract.freelancerId,
       amount: m.amount,
@@ -205,7 +205,7 @@ export class ContractEndingService {
       };
       const ids = { milestoneId: m.id, position: m.position };
       if (m.status === M.SUBMITTED && opts.submittedChoice === 'APPROVE') {
-        await this.wallet.release(tx, move);
+        await this.wallet.releaseToFreelancer(tx, move);
         await tx.milestone.update({
           where: { id: m.id },
           data: { status: M.APPROVED, approvedAt: now },
@@ -218,7 +218,7 @@ export class ContractEndingService {
         });
         result.released.push(m.position);
       } else if (HELD_STATUSES.includes(m.status)) {
-        await this.wallet.refund(tx, move);
+        await this.wallet.refundToClient(tx, move);
         await tx.milestone.update({
           where: { id: m.id },
           data: { status: M.CANCELLED, cancelledAt: now },

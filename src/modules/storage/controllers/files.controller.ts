@@ -1,5 +1,5 @@
 /**
- * HTTP controller for the storage module that streams private uploaded documents (such as CVs) after checking ownership or an active employer application. Routes: GET /api/files/documents/*path -> downloadDocument().
+ * HTTP controller for the storage module that streams private uploaded documents (CVs and files sent with an offer) after checking who may see them. Routes: GET /api/files/documents/*path -> downloadDocument().
  *
  * Calls: StorageService; prisma.userResume; prisma.hiringApplication; JwtAuthGuard; CurrentUser; Role; resolveRequestId
  * Used by:
@@ -59,17 +59,7 @@ export class FilesController {
       throw new NotFoundException('File not found');
     }
 
-    const resume = await this.prisma.userResume.findFirst({
-      where: {
-        OR: [{ sourceFileUrl: key }, { sourceFilePublicId: key }],
-      },
-      select: { userId: true },
-    });
-    if (!resume) {
-      throw new NotFoundException('File not found');
-    }
-
-    const canView = await this.canViewResume(user, resume.userId);
+    const canView = await this.canViewDocument(user, key);
     if (!canView) {
       throw new NotFoundException('File not found');
     }
@@ -82,7 +72,7 @@ export class FilesController {
 
     const streamable = new StreamableFile(file.stream, {
       type: file.contentType,
-      disposition: `attachment; filename="resume${file.extension}"`,
+      disposition: `attachment; filename="document${file.extension}"`,
       length: file.size,
     });
     // Never leak filesystem paths or OS error text if the read stream fails.
@@ -113,6 +103,35 @@ export class FilesController {
       });
     });
     return streamable;
+  }
+
+  /**
+   * Who may open a private document: a CV (its owner, an admin, or a recruiter the owner applied to) or a file
+   * sent with an offer (the applicant, the post's recruiter, or an admin). Unknown keys are never served.
+   */
+  private async canViewDocument(
+    viewer: ValidatedUser,
+    key: string,
+  ): Promise<boolean> {
+    const resume = await this.prisma.userResume.findFirst({
+      where: { OR: [{ sourceFileUrl: key }, { sourceFilePublicId: key }] },
+      select: { userId: true },
+    });
+    if (resume) return this.canViewResume(viewer, resume.userId);
+
+    const offer = await this.prisma.hiringApplication.findFirst({
+      where: { offerFileUrl: key },
+      select: {
+        applicantId: true,
+        hiringPost: { select: { recruiterId: true } },
+      },
+    });
+    if (!offer) return false;
+    return (
+      viewer.role === Role.ADMIN ||
+      viewer.id === offer.applicantId ||
+      viewer.id === offer.hiringPost.recruiterId
+    );
   }
 
   private async canViewResume(

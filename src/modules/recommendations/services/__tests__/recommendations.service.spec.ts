@@ -34,7 +34,6 @@ const redisFreePrisma = {
 
 const aiClient = {
   matchJobs: jest.fn(),
-  matchCandidates: jest.fn(),
   matchRecruiterCandidates: jest.fn(),
 };
 

@@ -59,7 +59,16 @@ describe('ApplicationsService', () => {
       sweep: jest.fn().mockResolvedValue([]),
       announceSwept: jest.fn().mockResolvedValue(undefined),
     };
-    const query = { detail: jest.fn().mockResolvedValue({ id: 99 }) };
+    const query = { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) };
+    const storage = {
+      uploadDocument: jest.fn().mockResolvedValue({
+        key: 'documents/offers/123e4567-e89b-42d3-a456-426614174000.pdf',
+        url: 'documents/offers/123e4567-e89b-42d3-a456-426614174000.pdf',
+        mimeType: 'application/pdf',
+        size: 2048,
+      }),
+      deleteDocument: jest.fn().mockResolvedValue(undefined),
+    };
     const pipeline = new ApplicationPipelineService(
       prisma as never,
       events as never,
@@ -71,8 +80,9 @@ describe('ApplicationsService', () => {
       events as never,
       sweeper as never,
       query as never,
+      storage as never,
     );
-    return { prisma, events, sweeper, query, service };
+    return { prisma, events, sweeper, query, storage, service };
   }
 
   /** The SQL text of each $queryRaw call, in order. */
@@ -92,17 +102,17 @@ describe('ApplicationsService', () => {
     });
   }
 
-  it('run() announces a sweep with the reason the step gives (not always POSITION_FILLED)', async () => {
+  it('runApplicationStep() announces a sweep with the reason the step gives (not always POSITION_FILLED)', async () => {
     const { sweeper } = createService();
     const { prisma } = createService();
     const pipeline = new ApplicationPipelineService(
       prisma as never,
       { record: jest.fn(), announce: jest.fn() } as never,
       sweeper as never,
-      { detail: jest.fn().mockResolvedValue({ id: 99 }) } as never,
+      { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) } as never,
     );
 
-    await pipeline.run(99, recruiter, {
+    await pipeline.runApplicationStep(99, recruiter, {
       message: 'done',
       write: () =>
         Promise.resolve({
@@ -124,41 +134,10 @@ describe('ApplicationsService', () => {
     });
   });
 
-  it('shortlists: locks the row, writes REVIEWING and the event, then tells the candidate', async () => {
-    const { prisma, events, query, service } = createService();
-
-    const result = await service.shortlist(99, recruiter);
-
-    expectApplicationLocked(prisma);
-    expect(prisma.hiringApplication.update).toHaveBeenCalledWith({
-      where: { id: 99 },
-      data: { status: S.REVIEWING },
-    });
-    expect(events.record).toHaveBeenCalledWith(prisma, {
-      applicationId: 99,
-      actorId: 2,
-      type: 'shortlisted',
-    });
-    expect(events.announce).toHaveBeenCalledWith({
-      recipientId: 7,
-      actorId: 2,
-      kind: 'application',
-      title: 'You are on the shortlist',
-      body: 'Lan shortlisted you for Senior Test Engineer.',
-      applicationId: 99,
-      postId: 10,
-      postTitle: 'Senior Test Engineer',
-      actorName: 'Lan',
-      forRecruiter: false,
-    });
-    expect(query.detail).toHaveBeenCalledWith(99, recruiter);
-    expect(result).toEqual({ message: expect.any(String), content: { id: 99 } });
-  });
-
-  it('a candidate calling shortlist gets 403 and nothing is written', async () => {
+  it('a candidate calling reject gets 403 and nothing is written', async () => {
     const { prisma, events, service } = createService();
 
-    await expect(service.shortlist(99, candidate)).rejects.toBeInstanceOf(
+    await expect(service.reject(99, candidate)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(prisma.hiringApplication.update).not.toHaveBeenCalled();
@@ -169,7 +148,7 @@ describe('ApplicationsService', () => {
     const { prisma, events, service } = createService();
 
     await expect(
-      service.shortlist(99, { id: 3, role: Role.EMPLOYER }),
+      service.reject(99, { id: 3, role: Role.EMPLOYER }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.hiringApplication.update).not.toHaveBeenCalled();
     expect(events.record).not.toHaveBeenCalled();
@@ -179,18 +158,18 @@ describe('ApplicationsService', () => {
   it('an admin acts as the recruiter', async () => {
     const { prisma, service } = createService();
 
-    await service.shortlist(99, { id: 1, role: Role.ADMIN });
+    await service.reject(99, { id: 1, role: Role.ADMIN });
 
     expect(prisma.hiringApplication.update).toHaveBeenCalledWith({
       where: { id: 99 },
-      data: { status: S.REVIEWING },
+      data: expect.objectContaining({ status: S.REJECTED }),
     });
   });
 
   it('a wrong status is 409 with the sentence from the rules', async () => {
     const { service } = createService(lockedApplication({ status: S.WITHDRAWN }));
 
-    await expect(service.shortlist(99, recruiter)).rejects.toThrow(
+    await expect(service.reject(99, recruiter)).rejects.toThrow(
       new ConflictException('This application was already withdrawn.'),
     );
   });
@@ -273,6 +252,10 @@ describe('ApplicationsService', () => {
       data: {
         status: S.OFFERED,
         offerNote: 'Start on 1 December.',
+        offerFileUrl: null,
+        offerFileName: null,
+        offerFileMimeType: null,
+        offerFileSize: null,
         offeredAt: expect.any(Date),
         decidedAt: null,
       },
@@ -358,6 +341,43 @@ describe('ApplicationsService', () => {
     );
   });
 
+  it('sends an offer with a file: stores it privately and saves its name, type and size (2026-11-29)', async () => {
+    const { prisma, storage, service } = createService(
+      lockedApplication({
+        status: S.INTERVIEWING,
+        interviews: [{ id: 5, status: InterviewStatus.COMPLETED }],
+      }),
+    );
+    const file = { originalname: 'Contract.pdf', buffer: Buffer.from('%PDF') } as Express.Multer.File;
+
+    await service.sendOffer(99, recruiter, undefined, file);
+
+    expect(storage.uploadDocument).toHaveBeenCalledWith(file, 'offers');
+    expect(prisma.hiringApplication.update).toHaveBeenCalledWith({
+      where: { id: 99 },
+      data: expect.objectContaining({
+        status: S.OFFERED,
+        offerFileUrl: 'documents/offers/123e4567-e89b-42d3-a456-426614174000.pdf',
+        offerFileName: 'Contract.pdf',
+        offerFileMimeType: 'application/pdf',
+        offerFileSize: 2048,
+      }),
+    });
+    expect(storage.deleteDocument).not.toHaveBeenCalled();
+  });
+
+  it('removes the stored file again when the offer is refused', async () => {
+    const { prisma, storage, service } = createService(
+      lockedApplication({ status: S.APPLIED }),
+    );
+    const file = { originalname: 'Contract.pdf', buffer: Buffer.from('%PDF') } as Express.Multer.File;
+
+    await expect(service.sendOffer(99, recruiter, undefined, file)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(storage.deleteDocument).toHaveBeenCalledWith('documents/offers/123e4567-e89b-42d3-a456-426614174000.pdf');
+    expect(prisma.hiringApplication.update).not.toHaveBeenCalled();
+  });
+
   it('withdraws an offer back to the interview stage', async () => {
     const { prisma, events, service } = createService(
       lockedApplication({ status: S.OFFERED }),
@@ -368,7 +388,15 @@ describe('ApplicationsService', () => {
     expectApplicationLocked(prisma);
     expect(prisma.hiringApplication.update).toHaveBeenCalledWith({
       where: { id: 99 },
-      data: { status: S.INTERVIEWING, offerNote: null, offeredAt: null },
+      data: {
+        status: S.INTERVIEWING,
+        offerNote: null,
+        offerFileUrl: null,
+        offerFileName: null,
+        offerFileMimeType: null,
+        offerFileSize: null,
+        offeredAt: null,
+      },
     });
     expect(events.record).toHaveBeenCalledWith(prisma, {
       applicationId: 99,
@@ -618,7 +646,7 @@ describe('ApplicationsService', () => {
   });
 });
 
-describe('ApplicationsQueryService.detail', () => {
+describe('ApplicationsQueryService.getApplicationDetail', () => {
   const now = new Date('2026-11-20T00:00:00.000Z');
 
   function storedApplication() {
@@ -692,7 +720,7 @@ describe('ApplicationsQueryService.detail', () => {
   it('the post owner gets the detail with the resume, interviews by round and events in time order', async () => {
     const { prisma, query } = createQuery();
 
-    const detail = await query.detail(99, recruiter);
+    const detail = await query.getApplicationDetail(99, recruiter);
 
     const include = prisma.hiringApplication.findUnique.mock.calls[0][0].include;
     expect(include.interviews).toEqual({ orderBy: { round: 'asc' } });
@@ -728,7 +756,7 @@ describe('ApplicationsQueryService.detail', () => {
   it('the applicant gets it too, as the candidate', async () => {
     const { query } = createQuery();
 
-    const detail = await query.detail(99, candidate);
+    const detail = await query.getApplicationDetail(99, candidate);
 
     expect(detail.viewerRole).toBe('candidate');
     expect(detail.resume).not.toBeNull();
@@ -744,19 +772,19 @@ describe('ApplicationsQueryService.detail', () => {
   it('viewerHasApplied is false for the recruiter and for a withdrawn applicant', async () => {
     const { prisma, query } = createQuery();
 
-    expect((await query.detail(99, recruiter)).hiringPost.viewerHasApplied).toBe(false);
-    expect((await query.detail(99, recruiter)).hiringPost.viewerApplication).toBeNull();
+    expect((await query.getApplicationDetail(99, recruiter)).hiringPost.viewerHasApplied).toBe(false);
+    expect((await query.getApplicationDetail(99, recruiter)).hiringPost.viewerApplication).toBeNull();
     prisma.hiringApplication.findUnique.mockResolvedValue({
       ...storedApplication(),
       status: S.WITHDRAWN,
     });
-    expect((await query.detail(99, candidate)).hiringPost.viewerHasApplied).toBe(false);
+    expect((await query.getApplicationDetail(99, candidate)).hiringPost.viewerHasApplied).toBe(false);
   });
 
   it('an admin gets it as the recruiter', async () => {
     const { query } = createQuery();
 
-    const detail = await query.detail(99, { id: 1, role: Role.ADMIN });
+    const detail = await query.getApplicationDetail(99, { id: 1, role: Role.ADMIN });
 
     expect(detail.viewerRole).toBe('recruiter');
   });
@@ -765,7 +793,7 @@ describe('ApplicationsQueryService.detail', () => {
     const { query } = createQuery();
 
     await expect(
-      query.detail(99, { id: 3, role: Role.EMPLOYER }),
+      query.getApplicationDetail(99, { id: 3, role: Role.EMPLOYER }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -777,7 +805,7 @@ describe('ApplicationsQueryService.detail', () => {
       applicant: { ...stored.applicant, resume: null },
     });
 
-    const detail = await query.detail(99, recruiter);
+    const detail = await query.getApplicationDetail(99, recruiter);
 
     expect(detail.resume).toBeNull();
   });

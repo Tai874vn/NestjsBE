@@ -17,6 +17,7 @@ import {
   Min,
 } from 'class-validator';
 
+/** Query params for GET /api/notifications: optional base64url cursor token and page limit (1-50). */
 export class NotificationsQueryDto {
   @IsOptional()
   @IsString()

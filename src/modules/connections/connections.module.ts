@@ -12,6 +12,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { ConnectionsController } from './controllers/connections.controller';
 import { ConnectionsService } from './services/connections.service';
 
+/** Groups connection request, listing, and people-suggestion endpoints alongside NotificationsModule. */
 @Module({
   imports: [NotificationsModule],
   controllers: [ConnectionsController],

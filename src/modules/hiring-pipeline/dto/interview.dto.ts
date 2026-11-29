@@ -24,21 +24,22 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { MAX_PROPOSED_TIMES } from '../utils/interview-times';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
 /**
- * Body of "new times": 1 to 3 start times as ISO 8601 text (for example "2026-11-25T10:00:00+07:00").
+ * Body of "new times": one or more start times (the recruiter decides how many) as ISO 8601 text (for example "2026-11-25T10:00:00+07:00").
  * The service also checks that each is in the future and that they are all different.
  */
 export class InterviewTimesDto {
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(MAX_PROPOSED_TIMES)
   @IsISO8601({ strict: true }, { each: true })
   proposedTimes: string[];
 }
 
-/** Body of an interview request: how, when (1 to 3 times), how long, where, and a note. */
+/** Body of an interview request: how, when (one or more times), how long, where, and a note. */
 export class RequestInterviewDto extends InterviewTimesDto {
   @IsEnum(InterviewMode)
   mode: InterviewMode;

@@ -39,6 +39,7 @@ import { toPublicDocumentUrl } from '../../storage/utils/storage-paths';
 
 const ISCED_DETAILED_CODE = /^\d{4}$/;
 
+/** Validates and stores user resume JSON and file metadata, syncs shared user_skills, and queues resumes for AI evaluation. */
 @Injectable()
 export class UserResumeService {
   constructor(
@@ -109,7 +110,7 @@ export class UserResumeService {
     });
 
     await this.redisService.invalidateUserCaches(userId);
-    this.aiQueue.kick();
+    this.aiQueue.wakeWorker();
 
     return {
       message: 'Resume imported successfully',

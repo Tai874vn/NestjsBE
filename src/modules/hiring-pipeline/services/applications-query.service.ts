@@ -27,6 +27,7 @@ import {
   toViewerApplications,
 } from '../../hiring-posts/utils/hiring-post-card';
 import { candidateCareer } from '../../users/services/candidate-directory.service';
+import { toPublicDocumentUrl } from '../../storage/utils/storage-paths';
 import { asRecord } from '../../users/utils/resume-ai-payload';
 import {
   cleanResumeJobs,
@@ -43,6 +44,10 @@ export const resumeSelect = {
   data: true,
   predictedSeniority: true,
   predictedSeniorityMetadata: true,
+  sourceFileUrl: true,
+  sourceFileName: true,
+  sourceFileMimeType: true,
+  sourceFileSize: true,
 } satisfies Prisma.UserResumeSelect;
 
 /** Interviews of one application, round 1 first (shared by the detail page and the applicants list). */
@@ -105,6 +110,40 @@ export function toResumeSummary(
 }
 
 /**
+ * The applicant's CV file, attached to the application so the recruiter can open it. Null when the candidate
+ * uploaded no file. `url` is the authenticated download path (/api/files/documents/...): the files controller
+ * still checks that the viewer is the candidate, an admin, or the recruiter of a post the candidate applied to.
+ * It is the candidate's current CV file, so a newer upload replaces what the recruiter sees.
+ */
+export function toCvFile(resume: StoredResume) {
+  const url = toPublicDocumentUrl(resume?.sourceFileUrl);
+  if (!resume || !url) return null;
+  return {
+    url,
+    name: resume.sourceFileName?.trim() || 'CV',
+    mimeType: resume.sourceFileMimeType ?? null,
+    size: resume.sourceFileSize ?? null,
+  };
+}
+
+/** The file sent with the offer (for example the contract), as an authenticated download path; null without one. */
+export function toOfferFile(application: {
+  offerFileUrl: string | null;
+  offerFileName: string | null;
+  offerFileMimeType: string | null;
+  offerFileSize: number | null;
+}) {
+  const url = toPublicDocumentUrl(application.offerFileUrl);
+  if (!url) return null;
+  return {
+    url,
+    name: application.offerFileName?.trim() || 'Offer',
+    mimeType: application.offerFileMimeType ?? null,
+    size: application.offerFileSize ?? null,
+  };
+}
+
+/**
  * Reading one application for its detail page (the recruiter's applicant panel or the candidate's
  * "my application" page). Split from ApplicationsService, which changes applications.
  */
@@ -118,7 +157,7 @@ export class ApplicationsQueryService {
    * Only the post's owner, an admin, or the applicant may see it; anyone else gets 403.
    * `viewerRole` tells the page which side it is drawing: 'candidate' for the applicant, else 'recruiter'.
    */
-  async detail(id: number, viewer: Viewer) {
+  async getApplicationDetail(id: number, viewer: Viewer) {
     const application = await this.prisma.hiringApplication.findUnique({
       where: { id },
       include: detailInclude,
@@ -142,16 +181,30 @@ export class ApplicationsQueryService {
     const applied = isApplicant
       ? toViewerApplications([application])
       : undefined;
+    const {
+      offerFileUrl,
+      offerFileName,
+      offerFileMimeType,
+      offerFileSize,
+      ...rest
+    } = application;
     return {
-      ...application,
+      ...rest,
+      offerFile: toOfferFile({
+        offerFileUrl,
+        offerFileName,
+        offerFileMimeType,
+        offerFileSize,
+      }),
       hiringPost: toHiringPostCard(application.hiringPost, applied, counts),
       applicant,
       resume: toResumeSummary(resume, applicant.profileSkills),
+      cvFile: toCvFile(resume),
       viewerRole: isApplicant ? ('candidate' as const) : ('recruiter' as const),
     };
   }
 }
 
 export type ApplicationDetail = Awaited<
-  ReturnType<ApplicationsQueryService['detail']>
+  ReturnType<ApplicationsQueryService['getApplicationDetail']>
 >;

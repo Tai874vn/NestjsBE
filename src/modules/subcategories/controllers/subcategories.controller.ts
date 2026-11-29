@@ -34,6 +34,7 @@ import { Role } from '../../../common/constants/roles';
 import { StorageService } from '../../storage/services/storage.service';
 import { imageUploadOptions } from '../../storage/utils/upload-options';
 
+/** Public browse and admin CRUD plus image upload routes for subcategories under /api/subcategories. */
 @Controller('subcategories')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class SubcategoriesController {

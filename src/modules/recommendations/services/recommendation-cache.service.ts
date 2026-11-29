@@ -22,6 +22,7 @@ export type CachedRecommendationResult<T> = {
   generatedAt: string;
 };
 
+/** Stores 5-minute AI recommendation results and per-scope run locks in Redis under ai:recommendations:* keys. */
 @Injectable()
 export class RecommendationCacheService {
   readonly ttlSeconds = Math.floor(RECOMMENDATION_CACHE_TTL_MS / 1000);

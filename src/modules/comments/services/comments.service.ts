@@ -33,6 +33,7 @@ import {
 
 const ALREADY_REVIEWED = 'You already reviewed this contract.';
 
+/** Creates one review per completed contract in the comment table, handles owner/admin edits and deletes, and caches job reviews in Redis. */
 @Injectable()
 export class CommentsService {
   constructor(

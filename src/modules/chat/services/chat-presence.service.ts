@@ -15,6 +15,7 @@ import { REDIS_CLIENT } from '../../redis/redis.module';
 const ONLINE_KEY_PREFIX = 'chat:online:';
 const ONLINE_TTL = 60 * 60;
 
+/** Tracks online user socket IDs in Redis sets (chat:online:<userId>) with an in-memory fallback if Redis is down. */
 @Injectable()
 export class ChatPresenceService {
   private readonly logger = new Logger('ChatPresenceService');

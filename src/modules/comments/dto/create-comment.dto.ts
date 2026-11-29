@@ -19,6 +19,7 @@ import {
 import { Transform } from 'class-transformer';
 import { trimString } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/comments: contractId, review content (max 2000 chars), and 1–5 rating. */
 export class CreateCommentDto {
   /** The contract being reviewed; the service (job) is taken from it. */
   @IsNotEmpty()

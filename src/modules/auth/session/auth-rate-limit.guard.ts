@@ -24,6 +24,7 @@ type Bucket = { count: number; resetAt: number };
 const WINDOW_MS = 60_000;
 const MAX_BUCKETS = 10_000;
 
+/** Rate-limits POST /api/auth/signin, signup, and refresh by hashed client IP using Redis with an in-memory fallback. */
 @Injectable()
 export class AuthRateLimitGuard implements CanActivate, OnModuleDestroy {
   private readonly buckets = new Map<string, Bucket>();

@@ -57,6 +57,7 @@ const OBSERVED_ROUTES: Array<{ method: string; pattern: RegExp }> = [
   { method: 'GET', pattern: /^\/notifications\/unread-count$/ },
 ];
 
+/** Global HTTP interceptor that sets X-Request-ID, times every request, and reports status and route metrics to ObservabilityService. */
 @Injectable()
 export class RequestObservabilityInterceptor implements NestInterceptor {
   constructor(private readonly observability: ObservabilityService) {}

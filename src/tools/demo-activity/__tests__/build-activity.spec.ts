@@ -91,8 +91,8 @@ describe('buildActivity', () => {
       small: hashOf(activity),
       big: hashOf(buildActivity(bigInput())),
     }).toEqual({
-      small: '56dd172e84deb4daf4ed2e3d33a51098bd5333f640201b3c186535f12fb59570',
-      big: 'a12843e03382a9f58bc9a3b15cca19b6481fbca91045885d3fe3524b777b4be6',
+      small: '58518b44883e7708ffba19777e423ce0506a155f29b163748a8fc21f71279bab',
+      big: '91f207ce85f9c9a6f08db65c775b1bf50bfd7316fa81d91b418cbfac35246178',
     });
   });
 
@@ -193,7 +193,7 @@ describe('buildActivity demo accounts', () => {
 
   it('gives the demo candidate one application in every main hiring step', () => {
     const steps = new Set(mine.map((item) => item.status));
-    for (const status of ['INTERVIEWING', 'OFFERED', 'REVIEWING', 'HIRED', 'APPLIED', 'REJECTED']) {
+    for (const status of ['INTERVIEWING', 'OFFERED', 'HIRED', 'APPLIED', 'REJECTED']) {
       expect(steps.has(status as never)).toBe(true);
     }
   });
@@ -236,7 +236,8 @@ describe('buildActivity hiring pipeline', () => {
     expect(statuses('OFFERED').length).toBeLessThanOrEqual(5);
     expect(statuses('OFFERED').length).toBeGreaterThan(0);
     expect(statuses('INTERVIEWING').length).toBeGreaterThan(0);
-    expect(statuses('REVIEWING').length).toBeGreaterThan(0);
+    expect(statuses('APPLIED').length).toBeGreaterThan(0);
+    expect(statuses('REVIEWING').length).toBe(0);
     expect(statuses('ACCEPTED').length).toBe(0);
   });
 

@@ -75,6 +75,7 @@ type LocalLockEntry = {
   expiresAt: number;
 };
 
+/** Namespaced (jobaura:cache:) cache, counter, and distributed lock wrapper over Redis with an in-memory LRU fallback and single-flight reads. */
 @Injectable()
 export class RedisService {
   private readonly logger = new Logger(RedisService.name);

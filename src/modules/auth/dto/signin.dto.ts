@@ -11,6 +11,7 @@ import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { normalizeEmail } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/auth/signin: normalized email and password. */
 export class SignInDto {
   @Transform(normalizeEmail)
   @IsNotEmpty()

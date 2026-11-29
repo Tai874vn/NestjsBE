@@ -20,6 +20,7 @@ import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 import { StorageService } from '../../storage/services/storage.service';
 
+/** CRUD and paginated search over the category table, caching lists and details in Redis and cleaning up deleted subcategory images. */
 @Injectable()
 export class CategoriesService {
   constructor(

@@ -22,6 +22,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/subcategories: name, parent categoryId, and optional image path. */
 export class CreateSubcategoryDto {
   @Transform(trimString)
   @IsNotEmpty()

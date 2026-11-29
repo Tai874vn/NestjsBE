@@ -33,6 +33,7 @@ type JobCursor = {
   id: number;
 };
 
+/** Runs paginated, cursor-based, creator, title, and detail queries on Prisma jobs, caching common views in Redis. */
 @Injectable()
 export class JobSearchService {
   constructor(

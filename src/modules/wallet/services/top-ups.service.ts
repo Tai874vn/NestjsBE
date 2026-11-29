@@ -48,11 +48,11 @@ export const LOOKUP_AFTER_MS = 15_000;
 
 /**
  * Stripe Checkout top-ups in test mode (test cards only, no real money).
- * start() saves a PENDING top-up, asks Stripe for a hosted Checkout page and answers its URL.
+ * startTopUp() saves a PENDING top-up, asks Stripe for a hosted Checkout page and answers its URL.
  * Stripe then sends a signed webhook (checkout.session.completed) and that credits the wallet.
- * The browser comes back on the return page, which asks status(); if the webhook has not arrived
- * yet, status() asks Stripe about the session itself.
- * Credits are added at most once: settle() locks the top-up row (SELECT ... FOR UPDATE) and only
+ * The browser comes back on the return page, which asks getTopUpStatus(); if the webhook has not arrived
+ * yet, getTopUpStatus() asks Stripe about the session itself.
+ * Credits are added at most once: settlePaidTopUp() locks the top-up row (SELECT ... FOR UPDATE) and only
  * a PENDING row can become PAID (Stripe may send the same event more than once).
  */
 @Injectable()
@@ -68,7 +68,7 @@ export class TopUpsService {
 
   // POST /api/wallet/top-ups — Starts a wallet top-up: saves it as PENDING and opens a Stripe Checkout page.
   // Query: topUp.create, topUp.update, $transaction
-  async start(
+  async startTopUp(
     userId: number,
     credits: number,
   ): Promise<{ topUpId: number; checkoutUrl: string }> {
@@ -95,7 +95,7 @@ export class TopUpsService {
         data: { txnRef: `JA${row.id}-${randomBytes(3).toString('hex')}` },
       });
     });
-    const back = (result: string) =>
+    const returnUrl = (result: string) =>
       `${this.frontendUrl()}/wallet/top-up/return?topUp=${topUp.id}&result=${result}`;
     let session: CheckoutSession;
     try {
@@ -104,8 +104,8 @@ export class TopUpsService {
         credits,
         currency: TOP_UP_CURRENCY,
         amountMinor,
-        successUrl: back('success'),
-        cancelUrl: back('cancel'),
+        successUrl: returnUrl('success'),
+        cancelUrl: returnUrl('cancel'),
       });
     } catch (error) {
       this.logger.error(
@@ -141,11 +141,11 @@ export class TopUpsService {
         if (!reference) return 'not_found';
         // A delayed method (e.g. a bank debit) completes "unpaid" first and succeeds later.
         if (session.payment_status !== 'paid') return 'not_paid';
-        return this.settle(reference, session);
+        return this.settlePaidTopUp(reference, session);
       case 'checkout.session.async_payment_failed':
       case 'checkout.session.expired':
         if (!reference) return 'not_found';
-        return this.fail(reference);
+        return this.markTopUpFailed(reference);
       default:
         return 'ignored';
     }
@@ -155,7 +155,7 @@ export class TopUpsService {
    * The return page asks this (and asks again while it says PENDING). Another user's top-up
    * answers 404, as if it did not exist.
    */
-  async status(
+  async getTopUpStatus(
     userId: number,
     topUpId: number,
     now = new Date(),
@@ -174,9 +174,9 @@ export class TopUpsService {
         topUp.gatewayTransactionId,
       );
       if (session?.payment_status === 'paid') {
-        await this.settle(topUp.txnRef, session);
+        await this.settlePaidTopUp(topUp.txnRef, session);
       } else if (session?.status === 'expired') {
-        await this.fail(topUp.txnRef);
+        await this.markTopUpFailed(topUp.txnRef);
       }
       topUp = (await this.prisma.topUp.findUnique({ where: { id: topUpId } }))!;
     }
@@ -190,7 +190,7 @@ export class TopUpsService {
   }
 
   /** Locks the row; only PENDING → PAID, and only when Stripe charged exactly our amount. */
-  private settle(
+  private settlePaidTopUp(
     reference: string,
     session: CheckoutSession,
   ): Promise<SettleOutcome> {
@@ -227,7 +227,7 @@ export class TopUpsService {
   }
 
   /** PENDING → FAILED (payment failed or the Checkout page expired). A PAID row never changes. */
-  private async fail(reference: string): Promise<SettleOutcome> {
+  private async markTopUpFailed(reference: string): Promise<SettleOutcome> {
     const { count } = await this.prisma.topUp.updateMany({
       where: { txnRef: reference, status: TopUpStatus.PENDING },
       data: { status: TopUpStatus.FAILED },
