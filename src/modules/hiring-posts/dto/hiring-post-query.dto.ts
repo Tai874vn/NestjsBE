@@ -37,18 +37,19 @@ export type HiringPostSort = (typeof HIRING_POST_SORTS)[number];
 
 // @find hiring-posts search search-in validation [all] — the fields a keyword MAY be searched in (allowlist)
 /**
- * The fields the frontend may ask the keyword to be searched in (`?searchIn=title,companyName`).
- * Anything else answers 400. Without searchIn, every field is searched.
+ * The only fields the keyword is searched in: post title, company name, the name of the
+ * person who posted it (shown when there is no company name), skills, and location.
+ * Description, requirements and employment type are NOT searched, so a word that only
+ * appears deep in the text does not bring up a post.
+ * The frontend may pick some of them (`?searchIn=title,companyName`); anything else answers 400.
+ * Without searchIn, all five are searched.
  */
 export const HIRING_POST_SEARCH_FIELDS = [
   'title',
-  'description',
-  'requirements',
-  'location',
-  'employmentType',
   'companyName',
   'recruiterName',
   'skills',
+  'location',
 ] as const;
 export type HiringPostSearchField = (typeof HIRING_POST_SEARCH_FIELDS)[number];
 
