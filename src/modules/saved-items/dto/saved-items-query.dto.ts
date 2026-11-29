@@ -10,6 +10,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
+/** Query parameters for GET /api/saved/posts and /jobs: optional base64url cursor and limit (1–20, default 10). */
 export class SavedItemsQueryDto {
   @IsOptional()
   @IsString()

@@ -17,6 +17,7 @@ import {
 
 export type ParsedResumeData = Record<string, unknown>;
 
+/** Body of PUT /api/users/me/resume: parsed CV JSON object with optional source file name and schema version. */
 export class ImportResumeDto {
   @IsObject()
   @IsNotEmptyObject({ nullable: false })

@@ -35,6 +35,7 @@ import { PostApplicationsQueryDto } from '../dto/post-applications-query.dto';
 import { UpdateHiringPostDto } from '../dto/update-hiring-post.dto';
 import { HiringPostsService } from '../services/hiring-posts.service';
 
+/** Hiring post routes under /api/hiring-posts: browse, facets, recruiter CRUD, AI seniority and applications. */
 @Controller('hiring-posts')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class HiringPostsController {

@@ -13,6 +13,7 @@ import { Request, Response } from 'express';
 import { Role } from '../../../common/constants/roles';
 import { GoogleOAuthStateService } from '../services/google-oauth-state.service';
 
+/** Starts Google OAuth login and attaches a signed state cookie carrying the optional signup role. */
 @Injectable()
 export class GoogleAuthGuard extends AuthGuard('google') {
   constructor(private readonly stateService: GoogleOAuthStateService) {

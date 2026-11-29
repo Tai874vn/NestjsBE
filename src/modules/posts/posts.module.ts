@@ -12,6 +12,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { PostsController } from './controllers/posts.controller';
 import { PostsService } from './services/posts.service';
 
+/** Groups the social feed, post image upload, like, comment, and reply endpoints with NotificationsModule. */
 @Module({
   imports: [NotificationsModule],
   controllers: [PostsController],

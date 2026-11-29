@@ -85,6 +85,7 @@ export interface AiFieldOfStudy {
   narrow: string;
 }
 
+/** HTTP client for the external AI service: matching, seniority prediction, ESCO skills, fields of study, and health. */
 @Injectable()
 export class AiRecommendationClient {
   private readonly baseUrl: string;

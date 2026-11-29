@@ -10,6 +10,7 @@
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
 
+/** Query params for /api/recommendations routes: topK (1-50), poolSize (1-500), cacheOnly, and forceRefresh flags. */
 export class RecommendationQueryDto {
   @IsOptional()
   @Type(() => Number)

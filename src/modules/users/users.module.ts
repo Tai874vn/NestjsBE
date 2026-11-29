@@ -23,6 +23,7 @@ import { RecommendationsModule } from '../recommendations/recommendations.module
 import { AuthModule } from '../auth/auth.module';
 import { SkillModule } from '../skill/skill.module';
 
+/** Groups user management, profiles, portfolios, resumes, uploads, and the recruiter candidate directory. */
 @Module({
   imports: [RecommendationsModule, AuthModule, SkillModule],
   controllers: [UsersController],

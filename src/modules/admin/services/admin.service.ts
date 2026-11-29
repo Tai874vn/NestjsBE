@@ -10,6 +10,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma.service';
 
+/** Collects total counts from the user, job, contract, and comment tables for the admin dashboard. */
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}

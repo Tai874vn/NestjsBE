@@ -44,6 +44,7 @@ type NotificationListItem = Prisma.NotificationGetPayload<{
   include: { actor: { select: typeof notificationActorSelect } };
 }>;
 
+/** Lists notifications unread-first by cursor, counts unread, marks read, saves/dedupes rows, and pushes live events. */
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger('NotificationsService');

@@ -27,6 +27,7 @@ import { AuthSessionService } from '../session/auth-session.service';
 import { BanUserDto, ChangePasswordDto } from '../dto/session.dto';
 import { clearAuthCookies } from '../session/auth-cookies';
 
+/** Active session list/revoke, logout-all, password change, and admin user ban routes under /api/auth. */
 @Controller('auth')
 export class AuthSessionsController {
   constructor(private readonly sessions: AuthSessionService) {}

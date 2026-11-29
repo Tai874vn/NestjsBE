@@ -28,6 +28,7 @@ type CsrfRequest = {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const COOKIE_ISSUING_PATHS = ['/auth/signin', '/auth/signup'];
 
+/** Checks trusted Origin and matching csrf_token cookie / x-csrf-token header on mutating cookie-authenticated HTTP requests. */
 @Injectable()
 export class CsrfGuard implements CanActivate {
   private readonly trustedOrigins: Set<string>;

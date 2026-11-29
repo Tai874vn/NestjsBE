@@ -89,6 +89,7 @@ end
 if count <= tonumber(ARGV[1]) then return 1 else return 0 end
 `;
 
+/** Manages auth Redis connections for session/refresh caching, access-token revocations, pub/sub broadcasts, and rate limits. */
 @Injectable()
 export class AuthRedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AuthRedisService.name);

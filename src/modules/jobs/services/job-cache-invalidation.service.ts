@@ -10,6 +10,7 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../../redis/services/redis.service';
 
+/** Clears Redis job and user caches whenever a job post is created, updated, deleted, or given a new image. */
 @Injectable()
 export class JobCacheInvalidationService {
   constructor(private readonly redisService: RedisService) {}

@@ -38,6 +38,7 @@ export const CANDIDATE_SEARCH_FIELDS = [
 ] as const;
 export type CandidateSearchField = (typeof CANDIDATE_SEARCH_FIELDS)[number];
 
+/** Query params for GET /api/users/candidates: pagination plus keyword scope, skill, location, occupation, level, and minYears. */
 export class CandidateDirectoryQueryDto extends PaginationDto {
   @Transform(commaList)
   @IsOptional()

@@ -21,6 +21,7 @@ import { Public } from '../../../common/decorators/public.decorator';
 import { PUBLIC_TAXONOMY_CACHE_CONTROL } from '../../../common/middleware/cache-control.middleware';
 import { ExtractSkillsDto, SearchSkillsDto } from '../dto/skill.dto';
 
+/** Public skill listing, search, and fields-of-study routes plus signed-in CV skill extraction under /api/skill. */
 @Controller('skill')
 @UseGuards(JwtAuthGuard)
 export class SkillController {

@@ -13,6 +13,7 @@ import { StorageService } from '../../storage/services/storage.service';
 import { UserProfileService } from './user-profile.service';
 import { UserResumeService } from './user-resume.service';
 
+/** Uploads user resume documents, avatars, and cover images through StorageService and deletes replaced files. */
 @Injectable()
 export class UserUploadsService {
   constructor(

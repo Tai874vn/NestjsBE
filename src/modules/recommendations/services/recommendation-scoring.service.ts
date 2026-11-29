@@ -96,6 +96,7 @@ const SKILL_TERMS: Array<{ name: string; aliases: string[] }> = [
   { name: 'IAM', aliases: ['iam', 'identity and access management'] },
 ];
 
+/** Turns raw AI scores into final scores, match labels, skill gaps, tips, and recruiter classifier decisions. */
 @Injectable()
 export class RecommendationScoringService {
   scoreJobMatch(input: RecommendationScoreInput): RecommendationScore {

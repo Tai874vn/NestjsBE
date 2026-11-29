@@ -13,6 +13,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
 import { AdminService } from '../services/admin.service';
 
+/** Admin-only dashboard route under /api/admin (GET /api/admin/stats). */
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)

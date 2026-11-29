@@ -46,6 +46,7 @@ import { RequestObservabilityInterceptor } from './common/observability/request-
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { DatabaseModule } from './database/database.module';
 
+/** Wires every feature and infrastructure module, config validation, rate limiting, and the global filter, interceptor, and guards. */
 @Module({
   imports: [
     SentryModule.forRoot(),

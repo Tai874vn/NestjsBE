@@ -10,6 +10,7 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
+/** Global NestJS ThrottlerGuard that enforces HTTP rate limits while skipping WebSocket contexts. */
 @Injectable()
 export class HttpThrottlerGuard extends ThrottlerGuard {
   canActivate(context: ExecutionContext): Promise<boolean> {

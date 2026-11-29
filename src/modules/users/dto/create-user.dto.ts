@@ -25,6 +25,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/users: admin-created user name, email, password, role, and optional profile fields. */
 export class CreateUserDto {
   @Transform(trimString)
   @IsNotEmpty()

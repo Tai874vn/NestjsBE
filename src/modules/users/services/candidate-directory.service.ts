@@ -112,6 +112,7 @@ export function occupationFilterCodes(
     : [occupation.code];
 }
 
+/** Queries discoverable candidate accounts in Prisma, applies recruiter filters, and ranks each page by match score. */
 @Injectable()
 export class CandidateDirectoryService {
   constructor(

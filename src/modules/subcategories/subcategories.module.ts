@@ -10,6 +10,7 @@ import { Module } from '@nestjs/common';
 import { SubcategoriesService } from './services/subcategories.service';
 import { SubcategoriesController } from './controllers/subcategories.controller';
 
+/** Groups subcategory routes and service, exporting SubcategoriesService. */
 @Module({
   controllers: [SubcategoriesController],
   providers: [SubcategoriesService],

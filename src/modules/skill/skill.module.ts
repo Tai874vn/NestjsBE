@@ -12,6 +12,7 @@ import { SkillService } from './services/skill.service';
 import { SkillController } from './controllers/skill.controller';
 import { RecommendationsModule } from '../recommendations/recommendations.module';
 
+/** Groups skill dictionary search, CV skill extraction, and fields-of-study routes, exporting SkillService. */
 @Module({
   imports: [RecommendationsModule],
   controllers: [SkillController],

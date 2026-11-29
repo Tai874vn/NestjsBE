@@ -18,6 +18,7 @@ import { JobCatalogService } from './job-catalog.service';
 import { JobMutationService } from './job-mutation.service';
 import { JobSearchService } from './job-search.service';
 
+/** Facade service for /api/jobs that delegates writes, search queries, and catalog lookups to specialized job services. */
 @Injectable()
 export class JobsService {
   constructor(

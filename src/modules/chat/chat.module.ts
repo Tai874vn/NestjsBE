@@ -21,6 +21,7 @@ import { ChatController } from './controllers/chat.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ObservabilityModule } from '../../common/observability/observability.module';
 
+/** Groups HTTP and real-time chat: rooms, history, /chat WebSocket gateway, presence, auth, fanout, and rate limits. */
 @Module({
   imports: [ObservabilityModule, NotificationsModule, AuthModule],
   controllers: [ChatController],

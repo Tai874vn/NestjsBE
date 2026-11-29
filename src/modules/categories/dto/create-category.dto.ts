@@ -12,6 +12,7 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { trimString } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/categories: trimmed category name (max 120 chars). */
 export class CreateCategoryDto {
   @Transform(trimString)
   @IsNotEmpty()

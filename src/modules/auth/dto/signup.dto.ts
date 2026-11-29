@@ -25,6 +25,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Body of POST /api/auth/signup: required name, email, and password plus optional role and profile fields. */
 export class SignUpDto {
   @Transform(trimString)
   @IsNotEmpty()

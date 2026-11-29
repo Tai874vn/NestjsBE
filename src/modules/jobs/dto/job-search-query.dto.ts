@@ -35,6 +35,7 @@ export const JOB_SEARCH_FIELDS = [
 ] as const;
 export type JobSearchField = (typeof JOB_SEARCH_FIELDS)[number];
 
+/** Query params for GET /api/jobs/paginated-search: search fields, category, subcategory, price range, rating, and sort. */
 export class JobSearchQueryDto extends PaginationDto {
   @Transform(commaList)
   @IsOptional()

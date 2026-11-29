@@ -10,6 +10,7 @@ import { Module } from '@nestjs/common';
 import { SavedItemsController } from './controllers/saved-items.controller';
 import { SavedItemsService } from './services/saved-items.service';
 
+/** Groups saved-post and saved-job routes and service, exporting SavedItemsService. */
 @Module({
   controllers: [SavedItemsController],
   providers: [SavedItemsService],

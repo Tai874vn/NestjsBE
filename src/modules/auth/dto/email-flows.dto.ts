@@ -34,6 +34,7 @@ export class EmailTokenDto {
   token: string;
 }
 
+/** Body of POST /api/auth/reset-password: mailed reset token and new password. */
 export class ResetPasswordDto extends EmailTokenDto {
   /** Same shared minimum length as sign-up. */
   @IsNotEmpty()

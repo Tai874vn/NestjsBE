@@ -14,6 +14,7 @@ import { Prisma, RecommendationSnapshotKind } from '@prisma/client';
 import { PrismaService } from '../../../prisma.service';
 import { CachedRecommendationResult } from './recommendation-cache.service';
 
+/** Persists and reads recent recommendation snapshots in Prisma as a durable fallback when Redis cache misses. */
 @Injectable()
 export class RecommendationSnapshotService {
   private readonly maxAgeMs: number;

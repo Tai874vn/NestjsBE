@@ -22,6 +22,7 @@ type RequestWithUser = {
   };
 };
 
+/** Global role guard that checks request.user.role against the @Roles(...) metadata on a route or controller. */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}

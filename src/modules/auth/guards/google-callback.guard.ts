@@ -18,6 +18,7 @@ import {
 const GOOGLE_ROLE_REQUIRED_MESSAGE =
   'Account type is required for Google signup';
 
+/** Validates the Google OAuth callback state, runs Passport verification, and redirects to the frontend on failure. */
 @Injectable()
 export class GoogleCallbackGuard extends AuthGuard('google') {
   private readonly logger = new Logger(GoogleCallbackGuard.name);

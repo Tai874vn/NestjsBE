@@ -11,4 +11,5 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateJobDto } from './create-job.dto';
 
+/** Body of PUT /api/jobs/:id: optional partial fields from CreateJobDto for editing a job post. */
 export class UpdateJobDto extends PartialType(CreateJobDto) {}

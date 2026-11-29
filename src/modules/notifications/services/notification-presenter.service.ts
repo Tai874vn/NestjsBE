@@ -11,6 +11,7 @@
 import { Injectable } from '@nestjs/common';
 import { NotificationWithActor } from '../utils/notification.types';
 
+/** Formats a Prisma notification row and its actor into the plain response object sent over HTTP and Socket.IO. */
 @Injectable()
 export class NotificationPresenterService {
   formatNotification(notification: NotificationWithActor) {

@@ -42,6 +42,7 @@ export function isPortfolioImageUrl(value: unknown): boolean {
   );
 }
 
+/** Body of PATCH /api/users/me/profile: optional editable profile fields and candidate discoverability flag. */
 export class UpdateMyProfileDto {
   @IsOptional()
   @IsBoolean()
@@ -98,6 +99,7 @@ export class UpdateMyProfileDto {
   website?: string;
 }
 
+/** Single skill entry with name, optional proficiency level, and sort order. */
 export class ProfileSkillDto {
   @Transform(trimString)
   @IsString()
@@ -117,6 +119,7 @@ export class ProfileSkillDto {
   sortOrder?: number;
 }
 
+/** Body of PUT /api/users/me/profile/skills: up to 50 profile skills that replace the current user's list. */
 export class ReplaceProfileSkillsDto {
   @IsArray()
   @ArrayMaxSize(50)
@@ -186,6 +189,7 @@ export class ProfileCertificationDto {
   sortOrder?: number;
 }
 
+/** Body of PUT /api/users/me/profile/certifications: up to 50 certifications that replace the current user's list. */
 export class ReplaceProfileCertificationsDto {
   @IsArray()
   @ArrayMaxSize(50)
@@ -194,6 +198,7 @@ export class ReplaceProfileCertificationsDto {
   certifications: ProfileCertificationDto[];
 }
 
+/** Body of POST/PUT /api/users/me/profile/portfolio: portfolio title plus optional description, image URL, link, and sort order. */
 export class UpsertPortfolioItemDto {
   @Transform(trimString)
   @IsString()

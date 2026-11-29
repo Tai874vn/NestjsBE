@@ -66,6 +66,7 @@ import { clearAuthCookies, setAuthCookies } from '../session/auth-cookies';
 const SENT_IF_EXISTS =
   'If an account uses this email, we have sent it a link. Check your inbox and spam folder.';
 
+/** Sign-up, sign-in, Google OAuth, email verification, password reset, token refresh, and logout routes under /api/auth. */
 @Controller('auth')
 export class AuthController {
   // Constructor (the function that runs once when the class is created).

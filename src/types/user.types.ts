@@ -30,6 +30,7 @@ export interface GoogleProfile {
   _json: any;
 }
 
+/** Authenticated user shape attached to request.user by Passport strategies: id, optional email, role, and sessionId. */
 export class ValidatedUser {
   id: number;
   email?: string;

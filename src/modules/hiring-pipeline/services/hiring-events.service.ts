@@ -111,6 +111,7 @@ export type AnnounceInput = {
   chatBetween?: { recruiterId: number; candidateId: number };
 };
 
+/** Saves application history rows (HiringApplicationEvent) and sends post-commit notifications and chat messages. */
 @Injectable()
 export class HiringEventsService {
   private readonly logger = new Logger('HiringEventsService');

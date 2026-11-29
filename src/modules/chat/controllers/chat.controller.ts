@@ -28,6 +28,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { ChatService } from '../services/chat.service';
 import { CreateRoomDto } from '../dto/chat.dto';
 
+/** Authenticated routes under /api/chat: room CRUD, message history, leaving rooms, and starting 1-on-1 private chats. */
 @ApiTags('Chat')
 @Controller('chat')
 @UseGuards(JwtAuthGuard)

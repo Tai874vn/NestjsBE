@@ -22,6 +22,7 @@ import { ValidatedUser } from '../../../types';
 import { NotificationsQueryDto } from '../dto/notifications-query.dto';
 import { NotificationsService } from '../services/notifications.service';
 
+/** Authenticated routes under /api/notifications: cursor-paginated list, unread count, and mark-as-read endpoints. */
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {

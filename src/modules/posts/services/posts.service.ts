@@ -58,6 +58,7 @@ type FeedPostSource = {
   _count: { likes: number; comments: number };
 };
 
+/** Runs the cursor-paged social feed (connections first, then global), post stats, likes, comments, and one-level replies across post, postLike, and postComment tables. */
 @Injectable()
 export class PostsService {
   constructor(

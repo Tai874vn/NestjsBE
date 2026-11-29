@@ -12,6 +12,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma.service';
 
+/** Recomputes and persists user.profileCompleted based on name, avatar, headline, bio, and having at least one skill. */
 @Injectable()
 export class ProfileCompletionService {
   constructor(private readonly prisma: PrismaService) {}

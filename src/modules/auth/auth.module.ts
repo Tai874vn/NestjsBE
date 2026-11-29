@@ -32,6 +32,7 @@ import { MailModule } from '../mail/mail.module';
 import { EmailVerificationService } from './services/email-verification.service';
 import { PasswordResetService } from './services/password-reset.service';
 
+/** Groups login, registration, email verification, password reset, Google OAuth, sessions, and realtime tickets. */
 @Module({
   imports: [
     ConfigModule,

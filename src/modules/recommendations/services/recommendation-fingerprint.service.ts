@@ -16,6 +16,7 @@ import { PrismaService } from '../../../prisma.service';
 
 const POOL_BUCKET_MS = 60 * 60 * 1000; // 1-hour windows for shared pool timestamps
 
+/** Computes SHA-256 cache fingerprints from model version, target timestamps, and 1-hour bucketed pool timestamps. */
 @Injectable()
 export class RecommendationFingerprintService {
   private readonly modelVersion: string;

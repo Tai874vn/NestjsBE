@@ -24,6 +24,7 @@ import { RecommendationScoringService } from './services/recommendation-scoring.
 import { RecommendationSnapshotService } from './services/recommendation-snapshot.service';
 import { RecommendationsService } from './services/recommendations.service';
 
+/** Groups AI job and candidate matching: HTTP routes, AI client, Redis cache, DB snapshots, and daily quotas. */
 @Module({
   imports: [ConfigModule, ObservabilityModule],
   controllers: [RecommendationsController],

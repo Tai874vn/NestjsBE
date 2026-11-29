@@ -36,6 +36,7 @@ import { SkillService } from '../../skill/services/skill.service';
 import { ResumeAiQueueService } from './resume-ai-queue.service';
 import { resumeEducation } from '../utils/resume-career';
 
+/** Serves cached public and editable own profiles and updates profile details, dictionary-backed skills, certifications, and images. */
 @Injectable()
 export class UserProfileService {
   private readonly logger = new Logger(UserProfileService.name);

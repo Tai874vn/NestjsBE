@@ -21,6 +21,7 @@ import {
   optionalTrimString,
 } from '../../../common/dto/string.transforms';
 
+/** Body of PUT /api/users/:id: optional account and profile fields for self or admin updates. */
 export class UpdateUserDto {
   @Transform(optionalTrimString)
   @IsOptional()

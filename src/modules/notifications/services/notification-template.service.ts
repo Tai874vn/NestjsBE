@@ -68,6 +68,7 @@ export type ContractTemplateInput = {
   recipientSide: 'client' | 'freelancer';
 };
 
+/** Builds notification payloads (titles, links, metadata, dedupe keys) for social, chat, hiring, and contract events. */
 @Injectable()
 export class NotificationTemplateService {
   connectionRequest(input: {

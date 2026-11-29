@@ -11,6 +11,7 @@ import { Module } from '@nestjs/common';
 import { OccupationsController } from './controllers/occupations.controller';
 import { OccupationsService } from './services/occupations.service';
 
+/** Groups ESCO occupation search routes and service, exporting OccupationsService. */
 @Module({
   controllers: [OccupationsController],
   providers: [OccupationsService],

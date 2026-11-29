@@ -22,6 +22,7 @@ import {
   trimString,
 } from '../../../common/dto/string.transforms';
 
+/** Query parameters for GET /api/posts/feed: optional base64url cursor and limit (1–20, default 10). */
 export class FeedQueryDto {
   @IsOptional()
   @IsString()
@@ -35,6 +36,7 @@ export class FeedQueryDto {
   limit?: number = 10;
 }
 
+/** Query parameters for listing post comments or replies: optional numeric comment id cursor and limit (1–20). */
 export class CommentsQueryDto {
   @IsOptional()
   @Type(() => Number)
@@ -50,6 +52,7 @@ export class CommentsQueryDto {
   limit: number = 10;
 }
 
+/** Body of POST /api/posts: optional post text up to 3,000 chars (an image upload may be sent instead or alongside). */
 export class CreatePostDto {
   @Transform(optionalTrimString)
   @IsOptional()
@@ -58,6 +61,7 @@ export class CreatePostDto {
   content?: string;
 }
 
+/** Body of POST /api/posts/:id/comments and .../replies: trimmed comment text (1–1,000 chars). */
 export class CreatePostCommentDto {
   @Transform(trimString)
   @IsString()
@@ -66,6 +70,7 @@ export class CreatePostCommentDto {
   content: string;
 }
 
+/** Body of PUT /api/posts/:postId/comments/:commentId: updated trimmed comment text (1–1,000 chars). */
 export class UpdatePostCommentDto {
   @Transform(trimString)
   @IsString()

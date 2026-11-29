@@ -20,6 +20,7 @@ import {
 import { JobSearchQueryDto } from './job-search-query.dto';
 import { optionalTrimString } from '../../../common/dto/string.transforms';
 
+/** Query params for GET /api/jobs/cursor: extends search filters with a base64url cursor token and page limit (1-50). */
 export class JobCursorQueryDto extends JobSearchQueryDto {
   @IsOptional()
   @Transform(optionalTrimString)

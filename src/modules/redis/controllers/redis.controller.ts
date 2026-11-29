@@ -15,6 +15,7 @@ import { Roles } from '../../../common/decorators/roles.decorator';
 import { Role } from '../../../common/constants/roles';
 import { RedisService, CACHE_KEYS } from '../services/redis.service';
 
+/** Admin-only cache management routes under /api/cache for clearing cache groups and listing key prefixes. */
 @ApiTags('Cache')
 @Controller('cache')
 @UseGuards(JwtAuthGuard, RolesGuard)

@@ -53,6 +53,7 @@ import { UserProfileService } from '../services/user-profile.service';
 import { UserResumeService } from '../services/user-resume.service';
 import { UserUploadsService } from '../services/user-uploads.service';
 
+/** User CRUD, public/own profiles, skills, certifications, portfolio, resume, uploads, and candidate routes under /api/users. */
 @ApiTags('Users')
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)

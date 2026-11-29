@@ -15,6 +15,7 @@ import {
   CACHE_TTL,
 } from '../../redis/services/redis.service';
 
+/** Reads category menus, subcategories, and jobs by subcategory from Prisma with Redis caching. */
 @Injectable()
 export class JobCatalogService {
   constructor(

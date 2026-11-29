@@ -18,6 +18,7 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { optionalTrimString } from './string.transforms';
 
+/** Shared list query parameters: page (default 1), pageSize (1–100, default 10), and optional trimmed keyword. */
 export class PaginationDto {
   @IsOptional()
   @Type(() => Number)

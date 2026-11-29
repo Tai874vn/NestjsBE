@@ -48,6 +48,7 @@ class RedisClientLifecycleService implements OnApplicationShutdown {
   }
 }
 
+/** Global module that manages the shared REDIS_CLIENT connection (with null fallback), cache admin controller, and RedisService. */
 @Global()
 @Module({
   controllers: [RedisController],

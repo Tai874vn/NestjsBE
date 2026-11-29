@@ -83,6 +83,7 @@ import {
   SweepReason,
 } from '../../hiring-pipeline/services/post-sweep.service';
 
+/** Manages hiring posts, search/facets, applications and closing sweeps on hiring_posts and hiring_applications. */
 @Injectable()
 export class HiringPostsService {
   constructor(

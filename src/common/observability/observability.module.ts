@@ -13,6 +13,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ObservabilityService } from './observability.service';
 
+/** Global module that provides and exports ObservabilityService for structured timing and HTTP logs. */
 @Global()
 @Module({
   providers: [ObservabilityService],

@@ -38,6 +38,7 @@ export function applyApiCacheControl(
   next();
 }
 
+/** NestJS middleware wrapper around applyApiCacheControl that sets default Cache-Control headers on /api/* responses. */
 @Injectable()
 export class CacheControlMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {

@@ -11,6 +11,7 @@ import { Module } from '@nestjs/common';
 import { CategoriesService } from './services/categories.service';
 import { CategoriesController } from './controllers/categories.controller';
 
+/** Groups job category routes and service, exporting CategoriesService for other modules. */
 @Module({
   controllers: [CategoriesController],
   providers: [CategoriesService],

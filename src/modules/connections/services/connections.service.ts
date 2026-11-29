@@ -68,6 +68,7 @@ type ConnectionWithUsers = {
 
 /** How many related people (shared skill or city) are ranked for the suggestions list. */
 const SUGGESTION_POOL = 300;
+/** Manages connection rows keyed by sorted user pair, notifies on requests and accepts, and ranks people suggestions by shared skills and location. */
 @Injectable()
 export class ConnectionsService {
   constructor(
