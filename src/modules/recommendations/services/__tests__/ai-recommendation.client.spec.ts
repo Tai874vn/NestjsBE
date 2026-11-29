@@ -52,10 +52,10 @@ describe('AiRecommendationClient', () => {
       top_k: 5,
     };
 
-    await client.matchCandidates(payload);
+    await client.matchRecruiterCandidates(payload);
 
     expect(global.fetch).toHaveBeenCalledWith(
-      'http://127.0.0.1:8001/api/v1/match/candidates',
+      'http://127.0.0.1:8001/api/v1/recruiter/match/candidates',
       expect.objectContaining({
         method: 'POST',
         headers: {

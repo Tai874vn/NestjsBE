@@ -106,10 +106,6 @@ export class AiRecommendationClient {
     return this.post<AiMatchResponse>('/api/v1/match/jobs', payload);
   }
 
-  matchCandidates(payload: AiCandidateMatchRequest): Promise<AiMatchResponse> {
-    return this.post<AiMatchResponse>('/api/v1/match/candidates', payload);
-  }
-
   matchRecruiterCandidates(
     payload: AiCandidateMatchRequest,
   ): Promise<AiMatchResponse> {
