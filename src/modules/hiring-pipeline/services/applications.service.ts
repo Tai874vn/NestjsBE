@@ -36,7 +36,7 @@ const S = HiringApplicationStatus;
  * the offer, accept, decline, withdraw. Reading the detail is in ApplicationsQueryService; the
  * interview actions are in InterviewsService.
  *
- * Each action is a "step" run by ApplicationPipelineService.run(): lock the application row, check the
+ * Each action is a "step" run by ApplicationPipelineService.runApplicationStep(): lock the application row, check the
  * rules (403 / 409), write the change and its history row in one transaction, then tell the other side.
  */
 @Injectable()
@@ -50,17 +50,17 @@ export class ApplicationsService {
   ) {}
 
   // GET /api/applications/:id — One application with its interviews and offer (applicant, post owner or admin).
-  // Query: application-query.service.ts detail()
+  // Query: application-query.service.ts getApplicationDetail()
   async findOne(id: number, viewer: Viewer) {
     return {
       message: 'Get hiring application successfully',
-      content: await this.query.detail(id, viewer),
+      content: await this.query.getApplicationDetail(id, viewer),
     };
   }
 
   /** Recruiter: APPLIED or INTERVIEWING → REJECTED; an interview in progress is cancelled. */
   reject(id: number, viewer: Viewer, note?: string) {
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'reject',
       message: 'Applicant rejected',
       write: async ({ tx, application, actor, now }) => {
@@ -127,7 +127,7 @@ export class ApplicationsService {
     stored: StoredFileResult | null,
     originalName: string | undefined,
   ) {
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'sendOffer',
       message: 'Offer sent',
       lockPost: true,
@@ -166,7 +166,7 @@ export class ApplicationsService {
 
   /** Recruiter: OFFERED → INTERVIEWING (the offer is taken back; the opening is free again). */
   withdrawOffer(id: number, viewer: Viewer) {
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'withdrawOffer',
       message: 'Offer withdrawn',
       write: async ({ tx, application }) => {
@@ -203,7 +203,7 @@ export class ApplicationsService {
    */
   acceptOffer(id: number, viewer: Viewer) {
     let hiredBefore = 0;
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'acceptOffer',
       message: 'Offer accepted',
       lockPost: true,
@@ -267,7 +267,7 @@ export class ApplicationsService {
 
   /** Candidate: OFFERED → DECLINED, with an optional note for the recruiter. */
   declineOffer(id: number, viewer: Viewer, note?: string) {
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'declineOffer',
       message: 'Offer declined',
       write: async ({ tx, application, now }) => {
@@ -296,7 +296,7 @@ export class ApplicationsService {
 
   /** Candidate: any active status → WITHDRAWN; an interview in progress is cancelled. */
   withdraw(id: number, viewer: Viewer) {
-    return this.pipeline.run(id, viewer, {
+    return this.pipeline.runApplicationStep(id, viewer, {
       action: 'withdraw',
       message: 'Application withdrawn',
       write: async ({ tx, application, actor, now }) => {

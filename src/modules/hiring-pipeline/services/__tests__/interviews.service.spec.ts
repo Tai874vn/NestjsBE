@@ -151,7 +151,7 @@ describe('InterviewsService', () => {
       announce: jest.fn().mockResolvedValue(undefined),
     };
     const sweeper = { announceSwept: jest.fn() };
-    const query = { detail: jest.fn().mockResolvedValue({ id: 99 }) };
+    const query = { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) };
     const pipeline = new ApplicationPipelineService(
       prisma as never,
       events as never,

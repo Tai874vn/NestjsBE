@@ -136,7 +136,9 @@ export class NotificationsService {
       }
     }
 
-    const data = notifications.map((item) => this.presenter.format(item));
+    const data = notifications.map((item) =>
+      this.presenter.formatNotification(item),
+    );
 
     return {
       message: 'Notifications fetched successfully',
@@ -174,7 +176,9 @@ export class NotificationsService {
 
     return {
       message: 'Notification marked as read',
-      content: notification ? this.presenter.format(notification) : null,
+      content: notification
+        ? this.presenter.formatNotification(notification)
+        : null,
     };
   }
 
@@ -228,7 +232,7 @@ export class NotificationsService {
             include: { actor: { select: notificationActorSelect } },
           });
 
-      const formatted = this.presenter.format(notification);
+      const formatted = this.presenter.formatNotification(notification);
       this.gateway?.emitNotification(input.recipientId, formatted);
       await this.emitUnreadCount(input.recipientId);
       return formatted;

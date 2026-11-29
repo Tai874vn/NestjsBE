@@ -109,7 +109,7 @@ export class UserResumeService {
     });
 
     await this.redisService.invalidateUserCaches(userId);
-    this.aiQueue.kick();
+    this.aiQueue.wakeWorker();
 
     return {
       message: 'Resume imported successfully',

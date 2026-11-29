@@ -53,7 +53,7 @@ export type ContractStepInput = {
   now: Date;
 };
 
-/** The notification of a step, without the parts run() fills in. */
+/** The notification of a step, without the parts runContractStep() fills in. */
 export type ContractStepNotice = Omit<
   ContractAnnounceInput,
   'recipientId' | 'actorId' | 'actorName' | 'contractId' | 'recipientSide'
@@ -115,7 +115,7 @@ export class ContractStepService {
     private readonly query: ContractsQueryService,
   ) {}
 
-  async run<R>(
+  async runContractStep<R>(
     contractId: number,
     viewer: ContractViewer,
     step: ContractStep<R>,
@@ -162,7 +162,7 @@ export class ContractStepService {
 
     return {
       message: step.message,
-      content: await this.query.detail(contractId, viewer),
+      content: await this.query.getContractDetail(contractId, viewer),
     };
   }
 

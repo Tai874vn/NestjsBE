@@ -649,11 +649,11 @@ describe('ContractsService', () => {
   describe('reading', () => {
     it('a stranger gets 403; an admin may read', async () => {
       const { query } = setup([milestone(31, 1, M.PENDING, 300)]);
-      await expect(query.detail(20, stranger)).rejects.toThrow(
+      await expect(query.getContractDetail(20, stranger)).rejects.toThrow(
         new ForbiddenException('This contract is not yours.'),
       );
       await expect(
-        query.detail(20, { id: 1, role: Role.ADMIN }),
+        query.getContractDetail(20, { id: 1, role: Role.ADMIN }),
       ).resolves.toMatchObject({ id: 20 });
     });
 
@@ -676,7 +676,7 @@ describe('ContractsService', () => {
       state.milestones[1].submissions = [sub(2, 2), sub(1, 1)];
       state.milestones[0].submissions = [{ ...sub(3, 1), milestoneId: 31 }];
 
-      const detail = await query.detail(20, client);
+      const detail = await query.getContractDetail(20, client);
 
       expect(detail.milestones[0].submissions).toHaveLength(1);
       expect(detail.milestones[1].submissions.map((s) => s.number)).toEqual([
@@ -686,7 +686,7 @@ describe('ContractsService', () => {
 
     it('the history reads the proposal rows and the contract rows, oldest first', async () => {
       const { prisma, query } = setup([milestone(31, 1, M.PENDING, 300)]);
-      await query.detail(20, freelancer);
+      await query.getContractDetail(20, freelancer);
       expect(prisma.contractEvent.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { OR: [{ contractId: 20 }, { proposalId: 5 }] },

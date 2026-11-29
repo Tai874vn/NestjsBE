@@ -109,7 +109,7 @@ export class AuthSessionService {
         this.reject('SESSION_REVOKED');
       return;
     }
-    const session = await this.database(() =>
+    const session = await this.withDatabaseErrors(() =>
       this.prisma.authSession.findUnique({
         where: { id: sid },
         include: { user: true },
@@ -150,7 +150,7 @@ export class AuthSessionService {
     const sid = randomUUID();
     const familyId = randomUUID();
     const refresh = this.newRefresh();
-    const session = await this.database(() =>
+    const session = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         const user = await tx.user.findUnique({ where: { id: userId } });
@@ -191,7 +191,7 @@ export class AuthSessionService {
       expiresAt,
     );
     return {
-      token: await this.access(session),
+      token: await this.issueAccessToken(session),
       refreshToken: refresh.token,
       logoutToken: this.logoutCredential(session),
       sessionId: sid,
@@ -230,7 +230,7 @@ export class AuthSessionService {
         session: { userId: cached.userId },
       };
     } else {
-      const row = await this.database(() =>
+      const row = await this.withDatabaseErrors(() =>
         this.prisma.authRefreshToken.findUnique({
           where: { id },
           include: { session: true },
@@ -251,7 +251,7 @@ export class AuthSessionService {
 
     // Lock the user before the session in every mutation to serialize ban,
     // password changes and refresh without a cross-store transaction.
-    const outcome = await this.database(() =>
+    const outcome = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, initial.session.userId);
         await tx.$queryRaw`SELECT "id" FROM "auth_sessions" WHERE "id" = ${initial.sessionId}::uuid FOR UPDATE`;
@@ -308,7 +308,7 @@ export class AuthSessionService {
     );
     if ('code' in outcome && outcome.code) {
       if ('session' in outcome && outcome.session)
-        await this.invalidate(outcome.session);
+        await this.revokeAndBroadcast(outcome.session);
       this.reject(outcome.code);
     }
     await this.cacheRefresh(
@@ -330,7 +330,7 @@ export class AuthSessionService {
       outcome.session.expiresAt,
     );
     return {
-      accessToken: await this.access(outcome.session),
+      accessToken: await this.issueAccessToken(outcome.session),
       refreshToken: outcome.next.token,
       logoutToken: this.logoutCredential(outcome.session),
       sessionId: outcome.session.id,
@@ -381,7 +381,7 @@ export class AuthSessionService {
     } catch {
       return;
     }
-    const row = await this.database(() =>
+    const row = await this.withDatabaseErrors(() =>
       this.prisma.authRefreshToken.findUnique({
         where: { id },
         include: { session: true },
@@ -394,12 +394,12 @@ export class AuthSessionService {
   // DELETE /api/auth/sessions/:id — Signs one device out: marks the session revoked and kills its refresh tokens.
   // Query: authSession.findUnique, authSession.update, authRefreshToken.updateMany, $transaction
   async revoke(sid: string, actorId: number, isAdmin = false): Promise<void> {
-    const original = await this.database(() =>
+    const original = await this.withDatabaseErrors(() =>
       this.prisma.authSession.findUnique({ where: { id: sid } }),
     );
     if (!original || (!isAdmin && original.userId !== actorId))
       throw new NotFoundException('Session not found');
-    await this.database(() =>
+    await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, original.userId);
         await tx.authSession.update({
@@ -412,13 +412,13 @@ export class AuthSessionService {
         });
       }),
     );
-    await this.invalidate(original);
+    await this.revokeAndBroadcast(original);
   }
 
   // GET /api/auth/sessions — The signed-in devices (sessions) of one user, newest first.
   // Query: authSession.findMany
   list(userId: number) {
-    return this.database(() =>
+    return this.withDatabaseErrors(() =>
       this.prisma.authSession.findMany({
         where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: 'desc' },
@@ -437,7 +437,7 @@ export class AuthSessionService {
   // POST /api/auth/logout-all — Signs the user out on every device (raises the token version).
   // Query: user.update, $transaction
   async logoutAll(userId: number): Promise<void> {
-    const sessions = await this.database(() =>
+    const sessions = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         await tx.user.update({
@@ -456,7 +456,7 @@ export class AuthSessionService {
    * held credits would be lost. The database refuses it too (RESTRICT); that case is also 409.
    */
   async deleteUser(userId: number): Promise<void> {
-    const sessions = await this.database(() =>
+    const sessions = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         const user = await tx.user.findUnique({ where: { id: userId } });
@@ -493,7 +493,7 @@ export class AuthSessionService {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const user = await this.database(() =>
+    const user = await this.withDatabaseErrors(() =>
       this.prisma.user.findUnique({ where: { id: userId } }),
     );
     if (
@@ -502,7 +502,7 @@ export class AuthSessionService {
     )
       this.reject('INVALID_CREDENTIALS');
     const password = await bcrypt.hash(newPassword, 12);
-    const sessions = await this.database(() =>
+    const sessions = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         const current = await tx.user.findUnique({ where: { id: userId } });
@@ -529,7 +529,7 @@ export class AuthSessionService {
     verifiedEmail: string,
   ): Promise<void> {
     const password = await bcrypt.hash(newPassword, 12);
-    const sessions = await this.database(() =>
+    const sessions = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         const user = await tx.user.findUnique({ where: { id: userId } });
@@ -560,7 +560,7 @@ export class AuthSessionService {
   ): Promise<void> {
     if (userId === actorId)
       throw new ForbiddenException('Cannot change your own ban status');
-    const sessions = await this.database(() =>
+    const sessions = await this.withDatabaseErrors(() =>
       this.prisma.$transaction(async (tx) => {
         await this.lockUser(tx, userId);
         const user = await tx.user.findUnique({ where: { id: userId } });
@@ -578,7 +578,7 @@ export class AuthSessionService {
     await this.invalidateMany(sessions);
   }
 
-  private async access(session: SessionWithUser): Promise<string> {
+  private async issueAccessToken(session: SessionWithUser): Promise<string> {
     const jti = randomUUID();
     const expiresIn = String(
       this.config.get('JWT_EXPIRES_IN') ?? '10m',
@@ -644,7 +644,7 @@ export class AuthSessionService {
     });
   }
 
-  private async invalidate(session: AuthSession) {
+  private async revokeAndBroadcast(session: AuthSession) {
     await this.redis.revokeSession(
       session.id,
       session.userId,
@@ -654,7 +654,7 @@ export class AuthSessionService {
   }
 
   private async invalidateMany(sessions: AuthSession[]) {
-    for (const session of sessions) await this.invalidate(session);
+    for (const session of sessions) await this.revokeAndBroadcast(session);
   }
 
   private async revokeUser(tx: Prisma.TransactionClient, userId: number) {
@@ -687,7 +687,7 @@ export class AuthSessionService {
     });
   }
 
-  private async database<T>(operation: () => Promise<T>): Promise<T> {
+  private async withDatabaseErrors<T>(operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
     } catch (error) {

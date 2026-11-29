@@ -71,7 +71,7 @@ describe('HiringPostsService', () => {
       (callback: (tx: typeof prisma) => unknown) => callback(prisma),
     );
     const aiQueue = {
-      kick: jest.fn(),
+      wakeWorker: jest.fn(),
       enqueue: jest.fn().mockResolvedValue(undefined),
     };
     const events = {
@@ -344,7 +344,7 @@ describe('HiringPostsService', () => {
         predictedSeniority: null,
         aiStatus: 'QUEUED',
       });
-      expect(aiQueue.kick).toHaveBeenCalled();
+      expect(aiQueue.wakeWorker).toHaveBeenCalled();
     });
 
     it('an old post without an occupation saves other edits and keeps its legacy field', async () => {
@@ -740,7 +740,7 @@ describe('HiringPostsService', () => {
       aiStatus: 'QUEUED',
       aiQueuedAt: expect.any(Date),
     });
-    expect(aiQueue.kick).toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).toHaveBeenCalled();
   });
 
   it('queues again when the description changes, but keeps the current level', async () => {
@@ -753,7 +753,7 @@ describe('HiringPostsService', () => {
     const data = prisma.hiringPost.update.mock.calls[0][0].data;
     expect(data).toMatchObject({ aiStatus: 'QUEUED' });
     expect(data).not.toHaveProperty('predictedSeniority');
-    expect(aiQueue.kick).toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).toHaveBeenCalled();
   });
 
   it('does not queue when only the location changes', async () => {
@@ -764,7 +764,7 @@ describe('HiringPostsService', () => {
     await service.update(openPost.id, { location: 'Hanoi' }, 2, Role.EMPLOYER);
 
     expect(prisma.hiringPost.update.mock.calls[0][0].data).not.toHaveProperty('aiStatus');
-    expect(aiQueue.kick).not.toHaveBeenCalled();
+    expect(aiQueue.wakeWorker).not.toHaveBeenCalled();
   });
 
   describe('openings, sweep on close and the new-applicant notification', () => {

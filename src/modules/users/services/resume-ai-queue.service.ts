@@ -75,14 +75,14 @@ interface ClaimedResume {
  *                                                    ↘ AI_UNAVAILABLE (AI service off; user can "Try again")
  *                                                    ↘ FAILED       (AI refused the data)
  *
- * The worker runs every 10 seconds, and also right away when a CV is saved (kick()).
+ * The worker runs every 10 seconds, and also right away when a CV is saved (wakeWorker()).
  * For each CV it asks the AI service (Python, FastAPI) three things:
  *   1. which of the user's skills are in our skill dictionary,
  *   2. which skills appear in the CV text (suggestions),
  *   3. the seniority level (Intern / Junior / Mid / Senior …).
  * The frontend reads aiStatus and the results and shows them on the CV page.
  *
- * Rows are claimed with FOR UPDATE SKIP LOCKED (see claim()), so several backend
+ * Rows are claimed with FOR UPDATE SKIP LOCKED (see claimNextBatch()), so several backend
  * instances behind a load balancer never process the same resume twice.
  */
 @Injectable()
@@ -108,7 +108,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
       this.configService.get<string>('RESUME_AI_QUEUE_INTERVAL_MS') ?? 10000,
     );
     if (intervalMs > 0) {
-      this.timer = setInterval(() => this.kick(), intervalMs);
+      this.timer = setInterval(() => this.wakeWorker(), intervalMs);
       this.timer.unref?.();
     }
   }
@@ -129,12 +129,12 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
         aiAttempts: 0,
       },
     });
-    this.kick();
+    this.wakeWorker();
     return resume;
   }
 
   /** Process the queue now instead of waiting for the next tick; overlapping calls collapse into one rerun. */
-  kick() {
+  wakeWorker() {
     if (this.running) {
       this.rerun = true;
       return;
@@ -185,7 +185,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
         });
         return;
       }
-      const claimed = await this.claim();
+      const claimed = await this.claimNextBatch();
       if (claimed.length === 0) return;
       for (const resume of claimed) {
         await this.processOne(resume);
@@ -214,7 +214,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
    *    running at the same time get different CVs — never the same one;
    *  - the outer UPDATE marks them PROCESSING and RETURNING gives them back.
    */
-  private claim(): Promise<ClaimedResume[]> {
+  private claimNextBatch(): Promise<ClaimedResume[]> {
     return this.prisma.$queryRaw<ClaimedResume[]>`
       UPDATE "user_resumes"
       SET "aiStatus" = ${RESUME_AI_STATUS.PROCESSING}, "aiClaimedAt" = NOW(),
@@ -231,7 +231,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
       RETURNING "id", "userId", "aiQueuedAt"`;
   }
 
-  /** Load the CV and its owner, run the AI work (evaluate), then save the result. */
+  /** Load the CV and its owner, run the AI work (runSeniorityForResume), then save the result. */
   private async processOne(claimed: ClaimedResume) {
     const user = await this.prisma.user.findUnique({
       where: { id: claimed.userId },
@@ -249,7 +249,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
     const data = asRecord(user.resume.data);
     let update: Prisma.UserResumeUpdateManyMutationInput;
     try {
-      update = await this.evaluate(data, {
+      update = await this.runSeniorityForResume(data, {
         headline: user.headline,
         legacySkills: this.profileNormalizer.parseStringArrayValue(user.skill),
         profileSkills: user.profileSkills,
@@ -289,7 +289,7 @@ export class ResumeAiQueueService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** The AI work for one resume. Throws when the AI service fails or refuses the input. */
-  private async evaluate(
+  private async runSeniorityForResume(
     data: Record<string, unknown>,
     owner: Parameters<typeof buildResumeSeniorityPayload>[0],
   ): Promise<Prisma.UserResumeUpdateManyMutationInput> {

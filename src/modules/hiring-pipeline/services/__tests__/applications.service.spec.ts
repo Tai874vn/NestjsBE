@@ -59,7 +59,7 @@ describe('ApplicationsService', () => {
       sweep: jest.fn().mockResolvedValue([]),
       announceSwept: jest.fn().mockResolvedValue(undefined),
     };
-    const query = { detail: jest.fn().mockResolvedValue({ id: 99 }) };
+    const query = { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) };
     const storage = {
       uploadDocument: jest.fn().mockResolvedValue({
         key: 'documents/offers/123e4567-e89b-42d3-a456-426614174000.pdf',
@@ -102,17 +102,17 @@ describe('ApplicationsService', () => {
     });
   }
 
-  it('run() announces a sweep with the reason the step gives (not always POSITION_FILLED)', async () => {
+  it('runApplicationStep() announces a sweep with the reason the step gives (not always POSITION_FILLED)', async () => {
     const { sweeper } = createService();
     const { prisma } = createService();
     const pipeline = new ApplicationPipelineService(
       prisma as never,
       { record: jest.fn(), announce: jest.fn() } as never,
       sweeper as never,
-      { detail: jest.fn().mockResolvedValue({ id: 99 }) } as never,
+      { getApplicationDetail: jest.fn().mockResolvedValue({ id: 99 }) } as never,
     );
 
-    await pipeline.run(99, recruiter, {
+    await pipeline.runApplicationStep(99, recruiter, {
       message: 'done',
       write: () =>
         Promise.resolve({
@@ -646,7 +646,7 @@ describe('ApplicationsService', () => {
   });
 });
 
-describe('ApplicationsQueryService.detail', () => {
+describe('ApplicationsQueryService.getApplicationDetail', () => {
   const now = new Date('2026-11-20T00:00:00.000Z');
 
   function storedApplication() {
@@ -720,7 +720,7 @@ describe('ApplicationsQueryService.detail', () => {
   it('the post owner gets the detail with the resume, interviews by round and events in time order', async () => {
     const { prisma, query } = createQuery();
 
-    const detail = await query.detail(99, recruiter);
+    const detail = await query.getApplicationDetail(99, recruiter);
 
     const include = prisma.hiringApplication.findUnique.mock.calls[0][0].include;
     expect(include.interviews).toEqual({ orderBy: { round: 'asc' } });
@@ -756,7 +756,7 @@ describe('ApplicationsQueryService.detail', () => {
   it('the applicant gets it too, as the candidate', async () => {
     const { query } = createQuery();
 
-    const detail = await query.detail(99, candidate);
+    const detail = await query.getApplicationDetail(99, candidate);
 
     expect(detail.viewerRole).toBe('candidate');
     expect(detail.resume).not.toBeNull();
@@ -772,19 +772,19 @@ describe('ApplicationsQueryService.detail', () => {
   it('viewerHasApplied is false for the recruiter and for a withdrawn applicant', async () => {
     const { prisma, query } = createQuery();
 
-    expect((await query.detail(99, recruiter)).hiringPost.viewerHasApplied).toBe(false);
-    expect((await query.detail(99, recruiter)).hiringPost.viewerApplication).toBeNull();
+    expect((await query.getApplicationDetail(99, recruiter)).hiringPost.viewerHasApplied).toBe(false);
+    expect((await query.getApplicationDetail(99, recruiter)).hiringPost.viewerApplication).toBeNull();
     prisma.hiringApplication.findUnique.mockResolvedValue({
       ...storedApplication(),
       status: S.WITHDRAWN,
     });
-    expect((await query.detail(99, candidate)).hiringPost.viewerHasApplied).toBe(false);
+    expect((await query.getApplicationDetail(99, candidate)).hiringPost.viewerHasApplied).toBe(false);
   });
 
   it('an admin gets it as the recruiter', async () => {
     const { query } = createQuery();
 
-    const detail = await query.detail(99, { id: 1, role: Role.ADMIN });
+    const detail = await query.getApplicationDetail(99, { id: 1, role: Role.ADMIN });
 
     expect(detail.viewerRole).toBe('recruiter');
   });
@@ -793,7 +793,7 @@ describe('ApplicationsQueryService.detail', () => {
     const { query } = createQuery();
 
     await expect(
-      query.detail(99, { id: 3, role: Role.EMPLOYER }),
+      query.getApplicationDetail(99, { id: 3, role: Role.EMPLOYER }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -805,7 +805,7 @@ describe('ApplicationsQueryService.detail', () => {
       applicant: { ...stored.applicant, resume: null },
     });
 
-    const detail = await query.detail(99, recruiter);
+    const detail = await query.getApplicationDetail(99, recruiter);
 
     expect(detail.resume).toBeNull();
   });

@@ -13,7 +13,7 @@ import { NotificationWithActor } from '../utils/notification.types';
 
 @Injectable()
 export class NotificationPresenterService {
-  format(notification: NotificationWithActor) {
+  formatNotification(notification: NotificationWithActor) {
     return {
       id: notification.id,
       recipientId: notification.recipientId,

@@ -76,7 +76,7 @@ export type Swept = {
   candidateIds: number[];
 };
 
-/** The notification of a step, without the parts run() fills in. */
+/** The notification of a step, without the parts runApplicationStep() fills in. */
 export type StepNotice = Omit<
   AnnounceInput,
   'actorId' | 'actorName' | 'applicationId' | 'postId' | 'postTitle'
@@ -101,7 +101,7 @@ export type Step = {
 
 /**
  * The shared way every action on an application runs (used by ApplicationsService and
- * InterviewsService), see run():
+ * InterviewsService), see runApplicationStep():
  *  1. A transaction (a group of database changes saved together or not at all) locks the application
  *     row with SELECT ... FOR UPDATE ("this row is mine until the transaction ends"), so two clicks at
  *     the same time are done one after the other. Sending or accepting an offer locks the post row first.
@@ -122,7 +122,7 @@ export class ApplicationPipelineService {
   ) {}
 
   /** The shared steps of every action (see the class comment). Answers { message, content: detail }. */
-  async run(id: number, viewer: Viewer, step: Step) {
+  async runApplicationStep(id: number, viewer: Viewer, step: Step) {
     const { application, actor, swept } = await this.prisma.$transaction(
       async (tx) => {
         const application = await this.lockAndLoad(tx, id, step.lockPost);
@@ -166,7 +166,7 @@ export class ApplicationPipelineService {
 
     return {
       message: step.message,
-      content: await this.query.detail(id, viewer),
+      content: await this.query.getApplicationDetail(id, viewer),
     };
   }
 

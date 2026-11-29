@@ -214,7 +214,7 @@ export class HiringPostsService {
    *     occupation (with a specialty that belongs to it).
    *     `dto` = Data Transfer Object: the request body, already checked by its class rules (class-validator).
    *  2. Save the post with aiStatus = QUEUED.
-   *  3. kick() wakes the AI queue (hiring-post-ai-queue.service.ts), which later saves the AI level.
+   *  3. wakeWorker() wakes the AI queue (hiring-post-ai-queue.service.ts), which later saves the AI level.
    * The recruiter gets an answer at once; the AI level appears on the post when the queue has finished.
    */
   async create(dto: CreateHiringPostDto, recruiterId: number) {
@@ -248,7 +248,7 @@ export class HiringPostsService {
       },
       include: hiringPostInclude,
     });
-    this.aiQueue.kick();
+    this.aiQueue.wakeWorker();
 
     return {
       message: 'Create hiring post successfully',
@@ -371,7 +371,7 @@ export class HiringPostsService {
     swept: number[],
     sweepReason: SweepReason,
   ): Promise<void> {
-    if (requeue) this.aiQueue.kick();
+    if (requeue) this.aiQueue.wakeWorker();
     if (!swept.length) return;
     await this.sweeper.announceSwept(this.prisma, {
       postId,

@@ -68,7 +68,7 @@ export type EndChoice = 'APPROVE' | 'REFUND';
 
 /**
  * Changes in the middle of a contract, and the mutual end. Every action runs through
- * ContractStepService.run() (contract row lock, fresh read, side check, write, then the notice
+ * ContractStepService.runContractStep() (contract row lock, fresh read, side check, write, then the notice
  * after the save).
  *
  * Amendments: either side asks to add a milestone, move a due date or change an amount (and
@@ -100,7 +100,7 @@ export class AmendmentsService {
       changes: parseAmendmentChanges(input.changes),
     };
     const note = input.note?.trim() || null;
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Change request sent',
       write: async ({ tx, contract, now }) => {
         this.assertActive(contract);
@@ -156,7 +156,7 @@ export class AmendmentsService {
   /** The other side: apply the changes. */
   async accept(amendmentId: number, viewer: ContractViewer) {
     const contractId = await this.contractIdOfAmendment(amendmentId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Change request accepted',
       write: async ({ tx, contract, now }) => {
         const a = await this.openAmendment(tx, contract, amendmentId);
@@ -247,7 +247,7 @@ export class AmendmentsService {
   ) {
     const contractId = await this.contractIdOfAmendment(amendmentId);
     const declineNote = note?.trim() || null;
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Change request declined',
       write: async ({ tx, contract, now }) => {
         const a = await this.openAmendment(tx, contract, amendmentId);
@@ -282,7 +282,7 @@ export class AmendmentsService {
   /** The asker: take the request back. */
   async withdraw(amendmentId: number, viewer: ContractViewer) {
     const contractId = await this.contractIdOfAmendment(amendmentId);
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Change request withdrawn',
       write: async ({ tx, contract, now }) => {
         const a = await this.openAmendment(tx, contract, amendmentId);
@@ -323,7 +323,7 @@ export class AmendmentsService {
     input: { note?: string; submittedChoice?: EndChoice },
   ) {
     const note = input.note?.trim() || null;
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'End request sent',
       write: async ({ tx, contract, side, now }) => {
         this.assertActive(contract);
@@ -378,7 +378,7 @@ export class AmendmentsService {
     viewer: ContractViewer,
     input: { submittedChoice?: EndChoice },
   ) {
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'Contract ended',
       write: async ({ tx, contract, side, now }) => {
         this.assertActive(contract);
@@ -436,7 +436,7 @@ export class AmendmentsService {
 
   /** The other side: say no. */
   async declineEnd(contractId: number, viewer: ContractViewer) {
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'End request declined',
       write: async ({ tx, contract }) => {
         this.assertActive(contract);
@@ -464,7 +464,7 @@ export class AmendmentsService {
 
   /** The asker: take the request back. */
   async withdrawEnd(contractId: number, viewer: ContractViewer) {
-    return this.step.run(contractId, viewer, {
+    return this.step.runContractStep(contractId, viewer, {
       message: 'End request withdrawn',
       write: async ({ tx, contract }) => {
         this.assertActive(contract);

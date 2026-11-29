@@ -157,7 +157,7 @@ export class ApplicationsQueryService {
    * Only the post's owner, an admin, or the applicant may see it; anyone else gets 403.
    * `viewerRole` tells the page which side it is drawing: 'candidate' for the applicant, else 'recruiter'.
    */
-  async detail(id: number, viewer: Viewer) {
+  async getApplicationDetail(id: number, viewer: Viewer) {
     const application = await this.prisma.hiringApplication.findUnique({
       where: { id },
       include: detailInclude,
@@ -206,5 +206,5 @@ export class ApplicationsQueryService {
 }
 
 export type ApplicationDetail = Awaited<
-  ReturnType<ApplicationsQueryService['detail']>
+  ReturnType<ApplicationsQueryService['getApplicationDetail']>
 >;
