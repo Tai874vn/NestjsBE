@@ -42,7 +42,7 @@ export class WalletController {
   async summary(@CurrentUser() user: ValidatedUser) {
     return {
       message: 'Wallet fetched',
-      content: await this.wallet.summary(user.id),
+      content: await this.wallet.getWalletSummary(user.id),
     };
   }
 
@@ -54,7 +54,11 @@ export class WalletController {
   ) {
     return {
       message: 'Wallet ledger fetched',
-      content: await this.wallet.ledger(user.id, query.page, query.pageSize),
+      content: await this.wallet.getLedgerPage(
+        user.id,
+        query.page,
+        query.pageSize,
+      ),
     };
   }
 
@@ -66,7 +70,7 @@ export class WalletController {
   async startTopUp(@CurrentUser() user: ValidatedUser, @Body() dto: TopUpDto) {
     return {
       message: 'Top up started',
-      content: await this.topUps.start(user.id, dto.credits),
+      content: await this.topUps.startTopUp(user.id, dto.credits),
     };
   }
 
@@ -78,7 +82,7 @@ export class WalletController {
   ) {
     return {
       message: 'Top up checked',
-      content: await this.topUps.status(user.id, id),
+      content: await this.topUps.getTopUpStatus(user.id, id),
     };
   }
 }

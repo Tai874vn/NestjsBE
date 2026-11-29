@@ -10,8 +10,8 @@ type Balance = { available: number; held: number };
 
 /**
  * A fake Prisma (database client). `wallets` holds the balances the fake database knows.
- * $queryRaw answers the two raw queries of the service: the INSERT ... ON CONFLICT of ensure()
- * (it returns a row only when the wallet did not exist yet) and the SELECT ... FOR UPDATE of lock().
+ * $queryRaw answers the two raw queries of the service: the INSERT ... ON CONFLICT of createWalletIfMissing()
+ * (it returns a row only when the wallet did not exist yet) and the SELECT ... FOR UPDATE of lockWallets().
  */
 function createService(
   start: Record<number, Balance> = {},
@@ -100,12 +100,12 @@ const move = {
 };
 
 describe('WalletService', () => {
-  describe('ensure', () => {
+  describe('createWalletIfMissing', () => {
     it('writes one SEED row of 5,000 for a new user, and nothing on the second call', async () => {
       const { service, tx, ledgerRows } = createService();
 
-      await service.ensure(tx, 7);
-      await service.ensure(tx, 7);
+      await service.createWalletIfMissing(tx, 7);
+      await service.createWalletIfMissing(tx, 7);
 
       expect(STARTING_GRANT).toBe(5000);
       expect(ledgerRows()).toEqual([
@@ -123,7 +123,7 @@ describe('WalletService', () => {
     it('uses INSERT ... ON CONFLICT DO NOTHING RETURNING (safe when two requests race)', async () => {
       const { service, tx, prisma } = createService();
 
-      await service.ensure(tx, 7);
+      await service.createWalletIfMissing(tx, 7);
 
       const [strings] = prisma.$queryRaw.mock.calls[0] as [
         TemplateStringsArray,
@@ -139,24 +139,24 @@ describe('WalletService', () => {
         7: { available: 5000, held: 0 },
       });
 
-      await service.ensure(tx, 7);
+      await service.createWalletIfMissing(tx, 7);
 
       expect(ledgerRows()).toEqual([]);
     });
   });
 
-  describe('lock', () => {
+  describe('lockWallets', () => {
     it('locks the wallets in ascending user id order, each once', async () => {
       const { service, tx, prisma } = createService();
 
-      const locked = await service.lock(tx, [9, 3, 9]);
+      const locked = await service.lockWallets(tx, [9, 3, 9]);
 
       const lockCall = prisma.$queryRaw.mock.calls.find(([strings]) =>
         (strings).join('?').includes('FOR UPDATE'),
       ) as [TemplateStringsArray, ...unknown[]];
       expect(lockCall[1]).toEqual([3, 9]);
       expect(lockCall[0].join('?')).toContain('ORDER BY "userId"');
-      // ensure() ran first for each user, also in ascending order.
+      // createWalletIfMissing() ran first for each user, also in ascending order.
       const inserts = prisma.$queryRaw.mock.calls
         .filter(([strings]) =>
           (strings).join('?').includes('INSERT'),
@@ -168,14 +168,14 @@ describe('WalletService', () => {
     });
   });
 
-  describe('hold', () => {
+  describe('holdForMilestone', () => {
     it('throws InsufficientCreditsError(1250, 2000) when the client has too few credits', async () => {
       const { service, tx, prisma } = createService({
         3: { available: 1250, held: 0 },
         9: { available: 0, held: 0 },
       });
 
-      const err = await service.hold(tx, move).catch((e: unknown) => e);
+      const err = await service.holdForMilestone(tx, move).catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(InsufficientCreditsError);
       expect(err).toMatchObject({ available: 1250, needed: 2000 });
@@ -200,7 +200,7 @@ describe('WalletService', () => {
         9: { available: 5000, held: 0 },
       });
 
-      await service.hold(tx, move);
+      await service.holdForMilestone(tx, move);
 
       expect(wallets.get(3)).toEqual({ available: 3000, held: 2000 });
       expect(ledgerRows()).toEqual([
@@ -219,14 +219,14 @@ describe('WalletService', () => {
     });
   });
 
-  describe('release', () => {
+  describe('releaseToFreelancer', () => {
     it('writes two RELEASE rows whose after-values match the wallets', async () => {
       const { service, tx, wallets, ledgerRows } = createService({
         3: { available: 3000, held: 2000 },
         9: { available: 5000, held: 0 },
       });
 
-      await service.release(tx, move);
+      await service.releaseToFreelancer(tx, move);
 
       expect(wallets.get(3)).toEqual({ available: 3000, held: 0 });
       expect(wallets.get(9)).toEqual({ available: 7000, held: 0 });
@@ -262,21 +262,21 @@ describe('WalletService', () => {
         9: { available: 0, held: 0 },
       });
 
-      await expect(service.release(tx, move)).rejects.toThrow(
+      await expect(service.releaseToFreelancer(tx, move)).rejects.toThrow(
         /holds 500 credits/,
       );
       expect(prisma.wallet.update).not.toHaveBeenCalled();
     });
   });
 
-  describe('refund', () => {
+  describe('refundToClient', () => {
     it('moves held back to available with one REFUND row', async () => {
       const { service, tx, wallets, ledgerRows } = createService({
         3: { available: 3000, held: 2000 },
         9: { available: 5000, held: 0 },
       });
 
-      await service.refund(tx, move);
+      await service.refundToClient(tx, move);
 
       expect(wallets.get(3)).toEqual({ available: 5000, held: 0 });
       expect(wallets.get(9)).toEqual({ available: 5000, held: 0 });
@@ -319,14 +319,14 @@ describe('WalletService', () => {
     });
   });
 
-  describe('summary', () => {
+  describe('getWalletSummary', () => {
     it('creates the wallet if needed and sums paidOut and earned from RELEASE rows only', async () => {
       const { service, prisma, ledgerRows } = createService();
       prisma.ledgerEntry.aggregate.mockResolvedValue({
         _sum: { availableDelta: 1500, heldDelta: -2500 },
       });
 
-      const summary = await service.summary(8);
+      const summary = await service.getWalletSummary(8);
 
       expect(ledgerRows()).toHaveLength(1); // the SEED row of the new wallet
       expect(prisma.ledgerEntry.aggregate).toHaveBeenCalledWith({
@@ -352,7 +352,7 @@ describe('WalletService', () => {
     it('reports topUp.enabled = true when the Stripe keys are set', async () => {
       const { service, prisma } = createService({}, true);
       prisma.ledgerEntry.aggregate.mockResolvedValue({ _sum: {} });
-      expect((await service.summary(8)).topUp.enabled).toBe(true);
+      expect((await service.getWalletSummary(8)).topUp.enabled).toBe(true);
     });
 
     it('answers 0 paid out and 0 earned when there are no RELEASE rows', async () => {
@@ -363,7 +363,7 @@ describe('WalletService', () => {
         _sum: { availableDelta: null, heldDelta: null },
       });
 
-      const summary = await service.summary(8);
+      const summary = await service.getWalletSummary(8);
 
       expect(summary).toMatchObject({
         available: 70,
@@ -374,7 +374,7 @@ describe('WalletService', () => {
     });
   });
 
-  describe('ledger', () => {
+  describe('getLedgerPage', () => {
     it('pages the rows newest first and maps the links', async () => {
       const { service, prisma } = createService({
         8: { available: 0, held: 0 },
@@ -410,7 +410,7 @@ describe('WalletService', () => {
         },
       ]);
 
-      const page = await service.ledger(8, 2, 10);
+      const page = await service.getLedgerPage(8, 2, 10);
 
       const args = prisma.ledgerEntry.findMany.mock.calls[0][0] as {
         where: unknown;
@@ -447,7 +447,7 @@ describe('WalletService', () => {
         8: { available: 0, held: 0 },
       });
 
-      const page = await service.ledger(8, 1, 500);
+      const page = await service.getLedgerPage(8, 1, 500);
 
       const args = prisma.ledgerEntry.findMany.mock.calls[0][0] as {
         take: number;

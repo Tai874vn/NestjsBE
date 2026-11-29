@@ -93,7 +93,7 @@ export class ContractsService {
         const m = this.checkAction('fund', contract, milestoneId, side);
         // Throws InsufficientCreditsError when the client has too few credits; run() turns it
         // into 409 with the exact sentence.
-        await this.wallet.hold(tx, this.moveOf(contract, m));
+        await this.wallet.holdForMilestone(tx, this.moveOf(contract, m));
         await tx.milestone.update({
           where: { id: m.id },
           data: { status: M.FUNDED, fundedAt: now, ...NO_WARNINGS },
