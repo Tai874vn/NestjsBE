@@ -15,15 +15,9 @@ describe('hiring post keyword search', () => {
         ? 'recruiter.name'
         : Object.keys(condition)[0],
     );
-    expect(fields).toEqual([
-      'title',
-      'description',
-      'requirements',
-      'location',
-      'employmentType',
-      'companyName',
-      'recruiter.name',
-    ]);
+    // Only title, company, poster name and location (skills are a separate query).
+    // Description, requirements and employment type are never searched.
+    expect(fields).toEqual(['title', 'companyName', 'recruiter.name', 'location']);
     expect(keywordTextFields('react')[0]).toEqual({
       title: { contains: 'react', mode: 'insensitive' },
     });
@@ -73,5 +67,12 @@ describe('searchIn input check', () => {
   it('refuses a field that is not on the list (400)', async () => {
     const errors = await check('title,password');
     expect(errors[0].property).toBe('searchIn');
+  });
+
+  it('refuses the long text fields that are no longer searched (400)', async () => {
+    for (const field of ['description', 'requirements', 'employmentType']) {
+      const errors = await check(field);
+      expect(errors[0].property).toBe('searchIn');
+    }
   });
 });

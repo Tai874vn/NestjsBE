@@ -44,8 +44,9 @@ export const HIRING_POST_ORDER: Record<
 
 // @find hiring-posts search keyword-fields logic [all] — how each field is searched (contains, ignoring case)
 /**
- * How the keyword is matched in each text field: "contains, ignoring case". The frontend chooses
- * which of them to use with `searchIn` (default: all). Skills are matched separately (keywordWhere).
+ * How the keyword is matched in each text field: "contains, ignoring case". The fields are
+ * HIRING_POST_SEARCH_FIELDS (title, company, poster name, location; skills are matched
+ * separately in keywordWhere). The frontend may pick some with `searchIn` (default: all).
  */
 export function keywordTextFields(
   keyword: string,
@@ -57,12 +58,9 @@ export function keywordTextFields(
     Prisma.HiringPostWhereInput
   > = {
     title: { title: has },
-    description: { description: has },
-    requirements: { requirements: has },
-    location: { location: has },
-    employmentType: { employmentType: has },
     companyName: { companyName: has },
     recruiterName: { recruiter: { name: has } },
+    location: { location: has },
   };
   return fields.flatMap((field) =>
     field === 'skills' ? [] : [byField[field]],
