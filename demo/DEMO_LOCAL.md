@@ -60,6 +60,33 @@ Sign in with `demo.candidate@jobaura.test` or `demo.recruiter@jobaura.test` (sam
 | Google sign-in | The localhost callback must be registered in Google Cloud | Use email and password |
 | Session revocation in Redis | No `AUTH_REDIS_URL` ("degraded" warning) | Sign-in still works |
 
+## Data: one database (production) since 2026-11-29
+
+The old separate dev data is no longer used. Production (port 5433 on the main PC) is the only real database.
+The laptop runs on a **copy of production**, restored into its local Postgres on 5434, so edits there never touch
+the public site. Refresh the copy whenever the laptop needs newer data.
+
+1. Main PC (makes the copy; it is also a backup):
+   ```powershell
+   $f = "jobaura-prod-copy-for-laptop-$(Get-Date -Format yyyyMMdd-HHmm).dump"
+   docker exec jobaura-postgres-1 pg_dump -U jobaura -d jobaura -Fc -f /tmp/$f
+   docker cp jobaura-postgres-1:/tmp/$f F:\JobAura_DB_Backups\$f
+   docker exec jobaura-postgres-1 rm /tmp/$f
+   ```
+2. Move the `.dump` file to the laptop **by USB only** (it holds real accounts, CVs and password hashes; never
+   by chat, email or a cloud drive).
+3. Laptop:
+   ```powershell
+   cd D:\clone\NestjsBE\demo
+   docker compose -f compose.dev.yaml up -d
+   docker cp D:\path\to\<file>.dump jobaura-dev-postgres-1:/tmp/prod.dump
+   docker exec jobaura-dev-postgres-1 pg_restore -U jobaura -d jobaura_dev --clean --if-exists --no-owner /tmp/prod.dump
+   cd ..; npx prisma migrate status      # must say localhost:5434 and "up to date"
+   ```
+   The laptop backend `.env` keeps `DATABASE_URL` on `localhost:5434/jobaura_dev`.
+4. Uploaded files (avatars, CVs, offer files) live in the `jobaura_uploads` volume, not in the database, so they
+   do not come with the copy; pages still work, those images and files just do not open.
+
 ## AI service on this PC, demo on another laptop (Tailscale)
 
 The AI service already listens on all interfaces (`--host 0.0.0.0`), and the backend calls it server to
