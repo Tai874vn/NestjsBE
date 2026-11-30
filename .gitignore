@@ -80,3 +80,12 @@ documentation/
 **/*seed*
 
 repomix-output.xml
+
+# Local notes and design files, kept on disk but not in the code repository
+/docs
+/project.md
+/STRUCTURE.txt
+/database_example.png
+/tsconfig.build.tsbuildinfo
+/.repomixignore
+/scripts/dev/HUONG-DAN-DEV.txt
